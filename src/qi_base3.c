@@ -24,91 +24,81 @@ static uint64_t align_up_u64(uint64_t v, uint64_t a) {
     return (v + a - 1u) & ~(a - 1u);
 }
 
-/* ---- Optimal Base-3 {0, +-1, +-3, +-9} Block Quantizer ---- */
+/* ---- Balanced Base-3 (3^3 = 27 levels: {-13..+13}) Block Quantizer ---- */
 
-static inline int8_t nearest_base3_level(float v, float inv_s, uint8_t *out_code) {
-    float a = fabsf(v) * inv_s;
-    uint8_t mag;
-    int8_t  val;
-    /* Exact decision midpoints between {0, 1, 3, 9}: 0.5, 2.0, 6.0 */
-    if (a < 0.5f) {
-        mag = 0u; val = 0;
-    } else if (a < 2.0f) {
-        mag = 1u; val = 1;
-    } else if (a < 6.0f) {
-        mag = 2u; val = 3;
-    } else {
-        mag = 3u; val = 9;
+static inline void quantize_half32(const float *w, int bit_offset, qi_b3_block_t *blk, float *out_scale) {
+    float max_abs = 0.0f;
+    for (int i = 0; i < 32; ++i) {
+        float a = fabsf(w[i]);
+        if (a > max_abs) max_abs = a;
     }
-    if (v < 0.0f && mag != 0u) {
-        *out_code = (uint8_t)(mag | 4u);
-        return (int8_t)(-val);
+    if (max_abs < 1e-12f) {
+        *out_scale = 0.0f;
+        return;
     }
-    *out_code = mag;
-    return val;
+    float s = max_abs / 13.0f;
+    /* 1-step least-squares scale refinement for optimal cosine fidelity */
+    float inv_s = 1.0f / s;
+    double num = 0.0, den = 0.0;
+    for (int i = 0; i < 32; ++i) {
+        int q = (int)lrintf(w[i] * inv_s);
+        if (q > 13) q = 13;
+        if (q < -13) q = -13;
+        num += (double)w[i] * (double)q;
+        den += (double)q * (double)q;
+    }
+    if (den > 0.0 && num > 0.0) s = (float)(num / den);
+    inv_s = (s > 1e-12f) ? (1.0f / s) : 0.0f;
+    *out_scale = s;
+
+    for (int i = 0; i < 32; ++i) {
+        int q = (int)lrintf(w[i] * inv_s);
+        if (q > 13) q = 13;
+        if (q < -13) q = -13;
+
+        /* Exact balanced Base-3 decomposition: q = t0 + 3*t1 + 9*t2, t_k in {-1, 0, +1} */
+        int v = q;
+        int t0 = ((v % 3) + 3) % 3;
+        if (t0 == 2) t0 = -1;
+        v = (v - t0) / 3;
+        int t1 = ((v % 3) + 3) % 3;
+        if (t1 == 2) t1 = -1;
+        int t2 = (v - t1) / 3;
+
+        uint64_t bit = UINT64_C(1) << (bit_offset + i);
+        if (t0 > 0) blk->pos1 |= bit; else if (t0 < 0) blk->neg1 |= bit;
+        if (t1 > 0) blk->pos3 |= bit; else if (t1 < 0) blk->neg3 |= bit;
+        if (t2 > 0) blk->pos9 |= bit; else if (t2 < 0) blk->neg9 |= bit;
+    }
 }
 
 void qi_b3_quantize_row(const float *src, size_t cols, qi_b3_block_t *dst_blocks) {
     size_t n_blocks = cols / QI_B3_BLOCK_SIZE;
     for (size_t b = 0; b < n_blocks; ++b) {
         const float *w = src + b * QI_B3_BLOCK_SIZE;
-        float max_abs = 0.0f;
-        for (size_t i = 0; i < QI_B3_BLOCK_SIZE; ++i) {
-            float a = fabsf(w[i]);
-            if (a > max_abs) max_abs = a;
-        }
-
         qi_b3_block_t blk;
-        blk.p_sign = 0;
-        blk.p_m0   = 0;
-        blk.p_m1   = 0;
-        blk.scale  = 0.0f;
-
-        if (max_abs >= 1e-12f) {
-            /* 2-step Lloyd-Max least-squares scale refinement */
-            float s = max_abs / 9.0f;
-            uint8_t codes[QI_B3_BLOCK_SIZE];
-            for (int iter = 0; iter < 3; ++iter) {
-                float inv_s = (s > 1e-12f) ? (1.0f / s) : 0.0f;
-                double num = 0.0;
-                double den = 0.0;
-                for (size_t i = 0; i < QI_B3_BLOCK_SIZE; ++i) {
-                    int8_t q = nearest_base3_level(w[i], inv_s, &codes[i]);
-                    num += (double)w[i] * (double)q;
-                    den += (double)q * (double)q;
-                }
-                if (den > 0.0 && num > 0.0) {
-                    s = (float)(num / den);
-                }
-            }
-            /* Final assignment with converged scale */
-            float inv_s = (s > 1e-12f) ? (1.0f / s) : 0.0f;
-            for (size_t i = 0; i < QI_B3_BLOCK_SIZE; ++i) {
-                uint8_t c = 0;
-                (void)nearest_base3_level(w[i], inv_s, &c);
-                uint64_t bit = UINT64_C(1) << i;
-                if (c & 4u) blk.p_sign |= bit;
-                if (c & 1u) blk.p_m0   |= bit;
-                if (c & 2u) blk.p_m1   |= bit;
-            }
-            blk.scale = s;
-        }
+        memset(&blk, 0, sizeof(blk));
+        quantize_half32(w,      0,  &blk, &blk.scale_lo);
+        quantize_half32(w + 32, 32, &blk, &blk.scale_hi);
         dst_blocks[b] = blk;
     }
 }
 
 void qi_b3_dequantize_row(const qi_b3_block_t *src_blocks, size_t cols, float *dst) {
-    static const float mag_lut[4] = { 0.0f, 1.0f, 3.0f, 9.0f };
     size_t n_blocks = cols / QI_B3_BLOCK_SIZE;
     for (size_t b = 0; b < n_blocks; ++b) {
         const qi_b3_block_t *blk = &src_blocks[b];
-        float s = blk->scale;
         float *out = dst + b * QI_B3_BLOCK_SIZE;
         for (size_t i = 0; i < QI_B3_BLOCK_SIZE; ++i) {
-            uint32_t m = (uint32_t)(((blk->p_m0 >> i) & 1u) | (((blk->p_m1 >> i) & 1u) << 1));
-            float val = mag_lut[m] * s;
-            if ((blk->p_sign >> i) & 1u) val = -val;
-            out[i] = val;
+            int q = 0;
+            if ((blk->pos1 >> i) & 1u) q += 1;
+            if ((blk->neg1 >> i) & 1u) q -= 1;
+            if ((blk->pos3 >> i) & 1u) q += 3;
+            if ((blk->neg3 >> i) & 1u) q -= 3;
+            if ((blk->pos9 >> i) & 1u) q += 9;
+            if ((blk->neg9 >> i) & 1u) q -= 9;
+            float s = (i < 32u) ? blk->scale_lo : blk->scale_hi;
+            out[i] = (float)q * s;
         }
     }
 }
@@ -163,29 +153,35 @@ float qi_b3_prepare_lut4(const float *QI_RESTRICT x,
 
 /* ---- Bare-Metal Leaf Kernel: ZERO MUL, ZERO FLOAT, ZERO STACK SPILLS ---- */
 
+QI_HOT static inline int64_t dot_half32_leaf(uint32_t pos1, uint32_t neg1,
+                                             uint32_t pos3, uint32_t neg3,
+                                             uint32_t pos9, uint32_t neg9,
+                                             const int16_t *QI_RESTRICT L) {
+    int32_t s1 = 0, s3 = 0, s9 = 0;
+    for (unsigned g = 0; g < 8u; ++g) {
+        s1 += (int32_t)L[pos1 & 15u] - (int32_t)L[neg1 & 15u];
+        s3 += (int32_t)L[pos3 & 15u] - (int32_t)L[neg3 & 15u];
+        s9 += (int32_t)L[pos9 & 15u] - (int32_t)L[neg9 & 15u];
+        pos1 >>= 4; neg1 >>= 4;
+        pos3 >>= 4; neg3 >>= 4;
+        pos9 >>= 4; neg9 >>= 4;
+        L += 16;
+    }
+    int64_t r1 = (int64_t)s1;
+    int64_t r3 = (int64_t)s3;
+    int64_t r9 = (int64_t)s9;
+    return r1 + ((r3 << 1) + r3) + ((r9 << 3) + r9);
+}
+
 QI_HOT QI_NOINLINE
 int64_t qi_b3_dot_block_leaf(const qi_b3_block_t *QI_RESTRICT blk,
                              const int16_t *QI_RESTRICT lut4_block) {
-    uint64_t p_sign = blk->p_sign;
-    uint64_t p_m0   = blk->p_m0;
-    uint64_t p_m1   = blk->p_m1;
+    uint64_t pos1 = blk->pos1, neg1 = blk->neg1;
+    uint64_t pos3 = blk->pos3, neg3 = blk->neg3;
+    uint64_t pos9 = blk->pos9, neg9 = blk->neg9;
 
-    uint64_t is_1 =  p_m0 & ~p_m1;
-    uint64_t is_3 = ~p_m0 &  p_m1;
-    uint64_t is_9 =  p_m0 &  p_m1;
-
-    uint64_t pos1 = is_1 & ~p_sign;
-    uint64_t neg1 = is_1 &  p_sign;
-    uint64_t pos3 = is_3 & ~p_sign;
-    uint64_t neg3 = is_3 &  p_sign;
-    uint64_t pos9 = is_9 & ~p_sign;
-    uint64_t neg9 = is_9 &  p_sign;
-
-    int32_t s1 = 0;
-    int32_t s3 = 0;
-    int32_t s9 = 0;
+    int32_t s1 = 0, s3 = 0, s9 = 0;
     const int16_t *L = lut4_block;
-
     for (unsigned g = 0; g < 16u; ++g) {
         s1 += (int32_t)L[pos1 & 15u] - (int32_t)L[neg1 & 15u];
         s3 += (int32_t)L[pos3 & 15u] - (int32_t)L[neg3 & 15u];
@@ -195,7 +191,6 @@ int64_t qi_b3_dot_block_leaf(const qi_b3_block_t *QI_RESTRICT blk,
         pos9 >>= 4; neg9 >>= 4;
         L += 16;
     }
-
     /* Base-3 Shift+ADD reconstruction: s1 + 3*s3 + 9*s9 (0 MUL!) */
     int64_t r1 = (int64_t)s1;
     int64_t r3 = (int64_t)s3;
@@ -212,8 +207,17 @@ QI_HOT float qi_b3_dot_row(const qi_b3_block_t *QI_RESTRICT row_blocks,
         if (b + 2u < n_blocks) {
             QI_PREFETCH_L1(&row_blocks[b + 2u]);
         }
-        int64_t bsum = qi_b3_dot_block_leaf(&row_blocks[b], lut4 + b * 256u);
-        acc += (float)bsum * row_blocks[b].scale;
+        const qi_b3_block_t *blk = &row_blocks[b];
+        const int16_t *Lb = lut4 + b * 256u;
+        int64_t lo = dot_half32_leaf((uint32_t)blk->pos1, (uint32_t)blk->neg1,
+                                     (uint32_t)blk->pos3, (uint32_t)blk->neg3,
+                                     (uint32_t)blk->pos9, (uint32_t)blk->neg9,
+                                     Lb);
+        int64_t hi = dot_half32_leaf((uint32_t)(blk->pos1 >> 32), (uint32_t)(blk->neg1 >> 32),
+                                     (uint32_t)(blk->pos3 >> 32), (uint32_t)(blk->neg3 >> 32),
+                                     (uint32_t)(blk->pos9 >> 32), (uint32_t)(blk->neg9 >> 32),
+                                     Lb + 128u);
+        acc += (float)lo * blk->scale_lo + (float)hi * blk->scale_hi;
     }
     return acc * x_scale;
 }
@@ -395,6 +399,7 @@ uint64_t qi_b3_calc_file_bytes(const qi_b3_header_t *cfg) {
     uint32_t hdim     = cfg->hidden_dim;
     uint32_t head_dim = dim / cfg->n_heads;
     uint32_t kv_dim   = head_dim * cfg->n_kv_heads;
+    int has_bias      = (cfg->flags & QI_TDB3_FLAG_HAS_QKV_BIAS) != 0u;
 
     uint64_t off = QI_TDB3_PAGE_ALIGN;
     /* tok_emb */
@@ -406,6 +411,11 @@ uint64_t qi_b3_calc_file_bytes(const qi_b3_header_t *cfg) {
         off += mat_bytes_aligned(dim, dim);       /* wq */
         off += mat_bytes_aligned(kv_dim, dim);    /* wk */
         off += mat_bytes_aligned(kv_dim, dim);    /* wv */
+        if (has_bias) {
+            off += vec_bytes_aligned(dim);        /* bq */
+            off += vec_bytes_aligned(kv_dim);     /* bk */
+            off += vec_bytes_aligned(kv_dim);     /* bv */
+        }
         off += mat_bytes_aligned(dim, dim);       /* wo */
         off += mat_bytes_aligned(hdim, dim);      /* w_gate */
         off += mat_bytes_aligned(hdim, dim);      /* w_up */
@@ -438,16 +448,17 @@ static int write_synth_mat(int fd, uint64_t *off, uint32_t rows, uint32_t cols, 
     /* Generate realistic Base-3 weight distributions (sparse 0, mostly +-1/+-3, rare +-9) */
     for (uint32_t r = 0; r < rows; ++r) {
         for (size_t b = 0; b < n_blocks; ++b) {
-            uint64_t r1 = xorshift64(rng);
-            uint64_t r2 = xorshift64(rng);
-            uint64_t r3 = xorshift64(rng);
-            /* Make ~40% zeros, ~40% +-1, ~15% +-3, ~5% +-9 */
-            uint64_t m0 = r1;
-            uint64_t m1 = r2 & r3;
-            row_buf[b].p_sign = xorshift64(rng);
-            row_buf[b].p_m0   = m0;
-            row_buf[b].p_m1   = m1;
-            row_buf[b].scale  = 0.015f;
+            uint64_t r1 = xorshift64(rng), s1 = xorshift64(rng);
+            uint64_t r3 = xorshift64(rng) & xorshift64(rng), s3 = xorshift64(rng);
+            uint64_t r9 = xorshift64(rng) & xorshift64(rng) & xorshift64(rng), s9 = xorshift64(rng);
+            row_buf[b].pos1 = r1 & s1;
+            row_buf[b].neg1 = r1 & ~s1;
+            row_buf[b].pos3 = r3 & s3;
+            row_buf[b].neg3 = r3 & ~s3;
+            row_buf[b].pos9 = r9 & s9;
+            row_buf[b].neg9 = r9 & ~s9;
+            row_buf[b].scale_lo = 0.008f;
+            row_buf[b].scale_hi = 0.008f;
         }
         ssize_t nw = pwrite(fd, row_buf, row_bytes, (off_t)(*off));
         if (nw != (ssize_t)row_bytes) {
@@ -587,6 +598,7 @@ int qi_b3_model_open(const char *path, qi_b3_model_t *out) {
     uint32_t dim = hdr->dim;
     uint32_t hdim = hdr->hidden_dim;
     uint32_t kv_dim = (dim / hdr->n_heads) * hdr->n_kv_heads;
+    int has_bias = (hdr->flags & QI_TDB3_FLAG_HAS_QKV_BIAS) != 0u;
 
     out->tok_emb = map_mat(base, &off, hdr->vocab_size, dim);
     for (uint32_t l = 0; l < hdr->n_layers; ++l) {
@@ -595,6 +607,11 @@ int qi_b3_model_open(const char *path, qi_b3_model_t *out) {
         out->layers[l].wq        = map_mat(base, &off, dim, dim);
         out->layers[l].wk        = map_mat(base, &off, kv_dim, dim);
         out->layers[l].wv        = map_mat(base, &off, kv_dim, dim);
+        if (has_bias) {
+            out->layers[l].bq    = map_vec(base, &off, dim);
+            out->layers[l].bk    = map_vec(base, &off, kv_dim);
+            out->layers[l].bv    = map_vec(base, &off, kv_dim);
+        }
         out->layers[l].wo        = map_mat(base, &off, dim, dim);
         out->layers[l].w_gate    = map_mat(base, &off, hdim, dim);
         out->layers[l].w_up      = map_mat(base, &off, hdim, dim);
@@ -689,10 +706,11 @@ static void softmax(float *x, uint32_t n) {
     for (uint32_t i = 0; i < n; ++i) x[i] *= inv;
 }
 
-const float *qi_b3_forward_token(const qi_b3_model_t *m,
-                                 qi_b3_state_t *st,
-                                 uint32_t token_id,
-                                 uint32_t pos) {
+const float *qi_b3_forward_token_opts(const qi_b3_model_t *m,
+                                      qi_b3_state_t *st,
+                                      uint32_t token_id,
+                                      uint32_t pos,
+                                      int compute_logits) {
     const qi_b3_header_t *h = &m->hdr;
     uint32_t dim      = h->dim;
     uint32_t hdim     = h->hidden_dim;
@@ -700,6 +718,7 @@ const float *qi_b3_forward_token(const qi_b3_model_t *m,
     uint32_t kv_dim   = head_dim * h->n_kv_heads;
     uint32_t kv_mul   = h->n_heads / h->n_kv_heads;
     uint32_t tok      = token_id % h->vocab_size;
+    int rope_neox     = (h->flags & QI_TDB3_FLAG_ROPE_NEOX) != 0u;
     if (pos >= st->max_seq_len) pos = st->max_seq_len - 1u;
 
     /* 1. Dequantize token embedding row directly from Base-3 Flash table */
@@ -719,24 +738,62 @@ const float *qi_b3_forward_token(const qi_b3_model_t *m,
         qi_b3_gemv_with_lut(&ly->wk, st->lut4, att_xs, st->k, st->n_threads);
         qi_b3_gemv_with_lut(&ly->wv, st->lut4, att_xs, st->v, st->n_threads);
 
-        /* RoPE (Rotary Positional Embedding) */
-        for (uint32_t i = 0; i < dim; i += 2u) {
-            uint32_t hd_i = i % head_dim;
-            float freq = 1.0f / powf(h->rope_theta, (float)hd_i / (float)head_dim);
-            float val  = (float)pos * freq;
-            float fcr  = cosf(val);
-            float fci  = sinf(val);
+        /* Optional Q, K, V biases (required for Qwen 2.5!) */
+        if (ly->bq) {
+            for (uint32_t i = 0; i < dim; ++i) st->q[i] += ly->bq[i];
+        }
+        if (ly->bk) {
+            for (uint32_t i = 0; i < kv_dim; ++i) st->k[i] += ly->bk[i];
+        }
+        if (ly->bv) {
+            for (uint32_t i = 0; i < kv_dim; ++i) st->v[i] += ly->bv[i];
+        }
 
-            float q0 = st->q[i];
-            float q1 = st->q[i + 1u];
-            st->q[i]      = q0 * fcr - q1 * fci;
-            st->q[i + 1u] = q0 * fci + q1 * fcr;
+        /* RoPE (Rotary Positional Embedding: NeoX half-split for Qwen 2.5 or interleaved LLaMA) */
+        if (rope_neox) {
+            uint32_t half = head_dim / 2u;
+            for (uint32_t j = 0; j < half; ++j) {
+                float freq = 1.0f / powf(h->rope_theta, (float)(2u * j) / (float)head_dim);
+                float val  = (float)pos * freq;
+                float fcr  = cosf(val);
+                float fci  = sinf(val);
 
-            if (i < kv_dim) {
-                float k0 = st->k[i];
-                float k1 = st->k[i + 1u];
-                st->k[i]      = k0 * fcr - k1 * fci;
-                st->k[i + 1u] = k0 * fci + k1 * fcr;
+                for (uint32_t head = 0; head < h->n_heads; ++head) {
+                    uint32_t i0 = head * head_dim + j;
+                    uint32_t i1 = i0 + half;
+                    float q0 = st->q[i0];
+                    float q1 = st->q[i1];
+                    st->q[i0] = q0 * fcr - q1 * fci;
+                    st->q[i1] = q0 * fci + q1 * fcr;
+                }
+                for (uint32_t head = 0; head < h->n_kv_heads; ++head) {
+                    uint32_t i0 = head * head_dim + j;
+                    uint32_t i1 = i0 + half;
+                    float k0 = st->k[i0];
+                    float k1 = st->k[i1];
+                    st->k[i0] = k0 * fcr - k1 * fci;
+                    st->k[i1] = k0 * fci + k1 * fcr;
+                }
+            }
+        } else {
+            for (uint32_t i = 0; i < dim; i += 2u) {
+                uint32_t hd_i = i % head_dim;
+                float freq = 1.0f / powf(h->rope_theta, (float)hd_i / (float)head_dim);
+                float val  = (float)pos * freq;
+                float fcr  = cosf(val);
+                float fci  = sinf(val);
+
+                float q0 = st->q[i];
+                float q1 = st->q[i + 1u];
+                st->q[i]      = q0 * fcr - q1 * fci;
+                st->q[i + 1u] = q0 * fci + q1 * fcr;
+
+                if (i < kv_dim) {
+                    float k0 = st->k[i];
+                    float k1 = st->k[i + 1u];
+                    st->k[i]      = k0 * fcr - k1 * fci;
+                    st->k[i + 1u] = k0 * fci + k1 * fcr;
+                }
             }
         }
 
@@ -790,10 +847,21 @@ const float *qi_b3_forward_token(const qi_b3_model_t *m,
         for (uint32_t i = 0; i < dim; ++i) st->x[i] += st->xb[i];
     }
 
+    if (!compute_logits) {
+        return NULL;
+    }
+
     /* 3. Final RMSNorm + LM Head logits */
     rmsnorm(st->x, st->x, m->rms_final, dim, h->rms_eps);
     qi_b3_gemv(&m->lm_head, st->x, st->logits, st->lut4, st->n_threads);
     return st->logits;
+}
+
+const float *qi_b3_forward_token(const qi_b3_model_t *m,
+                                 qi_b3_state_t *st,
+                                 uint32_t token_id,
+                                 uint32_t pos) {
+    return qi_b3_forward_token_opts(m, st, token_id, pos, 1);
 }
 
 uint32_t qi_b3_argmax(const float *logits, uint32_t n) {
@@ -806,4 +874,21 @@ uint32_t qi_b3_argmax(const float *logits, uint32_t n) {
         }
     }
     return best_i;
+}
+
+uint32_t qi_b3_sample_greedy_penalized(float *logits,
+                                       uint32_t vocab_size,
+                                       const uint32_t *recent_tokens,
+                                       size_t n_recent,
+                                       float repeat_penalty) {
+    if (repeat_penalty > 1.0f && recent_tokens && n_recent > 0) {
+        for (size_t i = 0; i < n_recent; ++i) {
+            uint32_t t = recent_tokens[i];
+            if (t < vocab_size) {
+                if (logits[t] > 0.0f) logits[t] /= repeat_penalty;
+                else logits[t] *= repeat_penalty;
+            }
+        }
+    }
+    return qi_b3_argmax(logits, vocab_size);
 }

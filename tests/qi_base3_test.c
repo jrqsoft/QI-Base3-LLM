@@ -72,7 +72,7 @@ static int test_quant_fidelity(void) {
     double cos_t1 = cosine_sim(orig, deq_t1, N);
     printf("[PASS] Test 1 (Fidelidade de Quantizacao em 65k pesos Gaussianos):\n");
     printf("       - Ternario puro {-1, 0, +1}:          cosine = %.5f\n", cos_t1);
-    printf("       - QI Base-3 {0, +-1, +-3, +-9}:       cosine = %.5f\n", cos_b3);
+    printf("       - QI Base-3 3^3 {-13..+13}:         cosine = %.5f\n", cos_b3);
 
     free(orig); free(deq_b3); free(deq_t1); free(blks);
     return (cos_b3 > 0.96 && cos_b3 > cos_t1) ? 0 : 1;

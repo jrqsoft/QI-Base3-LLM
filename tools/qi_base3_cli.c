@@ -13,7 +13,9 @@
 
 #include "../src/qi_base3.h"
 #include "../src/qi_b3_plastic.h"
+#include "../src/qi_bpe.h"
 #include "../src/qi_formula.h"
+#include "../src/qi_gguf2tdb3.h"
 #include "../src/qi_kb.h"
 #include "../src/qi_math_eval.h"
 
@@ -26,6 +28,13 @@ static uint64_t now_ns(void) {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (uint64_t)ts.tv_sec * UINT64_C(1000000000) + (uint64_t)ts.tv_nsec;
+}
+
+static void cli_convert_progress(int pct, const char *stage, void *ctx) {
+    (void)ctx;
+    printf("\r  [%3d%%] %-48s", pct, stage ? stage : "");
+    fflush(stdout);
+    if (pct >= 100) printf("\n");
 }
 
 static int fill_preset(const char *name, qi_b3_header_t *cfg) {
@@ -82,16 +91,18 @@ static int fill_preset(const char *name, qi_b3_header_t *cfg) {
 static void print_info(const qi_b3_header_t *h) {
     double mb = (double)h->total_bytes / (1024.0 * 1024.0);
     printf("QI-Base3-LLM (.tdb3 v%u)\n", h->version);
-    printf("  Size on disk: %.2f MiB (%.0f bytes, 3.5 bits/weight Base-3 bitplanes)\n",
+    printf("  Size on disk: %.2f MiB (%.0f bytes, 3^3=27-level balanced Base-3 bitplanes)\n",
            mb, (double)h->total_bytes);
-    printf("  Architecture: %u layers | dim=%u | hidden=%u | heads=%u (kv=%u) | vocab=%u | ctx=%u\n",
-           h->n_layers, h->dim, h->hidden_dim, h->n_heads, h->n_kv_heads, h->vocab_size, h->max_seq_len);
+    printf("  Architecture: %u layers | dim=%u | hidden=%u | heads=%u (kv=%u) | vocab=%u | ctx=%u | flags=0x%X\n",
+           h->n_layers, h->dim, h->hidden_dim, h->n_heads, h->n_kv_heads, h->vocab_size, h->max_seq_len, h->flags);
 }
 
 int main(int argc, char **argv) {
     if (argc < 3) {
         fprintf(stderr,
                 "Usage:\n"
+                "  %s convert   <in.gguf> <out.tdb3>\n"
+                "  %s chat      <model.tdb3> \"<pergunta>\" [max_tokens] [n_threads]\n"
                 "  %s create    <out.tdb3> <tiny|125m|500m|1.5b>\n"
                 "  %s bench     <model.tdb3> [n_tokens] [n_threads]\n"
                 "  %s info      <model.tdb3>\n"
@@ -99,8 +110,113 @@ int main(int argc, char **argv) {
                 "  %s ask       \"<pergunta>\" [manual1.json ...]\n"
                 "  %s teach     <vault.tdb3p> \"<padrao>\" \"<resposta ou [[CALC:...]]>\"\n"
                 "  %s ask-vault <vault.tdb3p> \"<pergunta>\"\n",
-                argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0]);
+                argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0]);
         return 1;
+    }
+
+    if (strcmp(argv[1], "convert") == 0) {
+        if (argc < 4) {
+            fprintf(stderr, "Usage: %s convert <in.gguf> <out.tdb3>\n", argv[0]);
+            return 1;
+        }
+        char err[256];
+        uint64_t t0 = now_ns();
+        int rc = qi_gguf_to_tdb3(argv[2], argv[3], cli_convert_progress, NULL, err, sizeof(err));
+        if (rc != 0) {
+            fprintf(stderr, "\nConversion failed (rc=%d): %s\n", rc, err);
+            return 1;
+        }
+        double sec = (double)(now_ns() - t0) / 1e9;
+        qi_b3_model_t m;
+        if (qi_b3_model_open(argv[3], &m) == 0) {
+            print_info(&m.hdr);
+            qi_b3_model_close(&m);
+        }
+        printf("Converted in %.2f s.\n", sec);
+        return 0;
+    }
+
+    if (strcmp(argv[1], "chat") == 0) {
+        if (argc < 4) {
+            fprintf(stderr, "Usage: %s chat <model.tdb3> \"<pergunta>\" [max_tokens] [n_threads]\n", argv[0]);
+            return 1;
+        }
+        const char *q = argv[3];
+        uint32_t max_new = (argc >= 5) ? (uint32_t)atoi(argv[4]) : 80u;
+        uint32_t n_threads = (argc >= 6) ? (uint32_t)atoi(argv[5]) : 4u;
+        if (max_new == 0u) max_new = 64u;
+        if (n_threads == 0u) n_threads = 1u;
+
+        /* Layer 0: Deterministic ALU + Formula Quarantine BEFORE neural model! */
+        char alu_ans[512];
+        uint64_t ta0 = now_ns();
+        if (qi_math_try_eval(q, alu_ans, sizeof(alu_ans)) || qi_formula_try_solve(q, alu_ans, sizeof(alu_ans))) {
+            printf("🧮 Coprocessador C11 (%llu us): %s\n",
+                   (unsigned long long)((now_ns() - ta0) / 1000u), alu_ans);
+            return 0;
+        }
+
+        qi_b3_model_t m;
+        if (qi_b3_model_open(argv[2], &m) != 0) {
+            fprintf(stderr, "Cannot open .tdb3 model: %s\n", argv[2]);
+            return 1;
+        }
+        qi_bpe_t tok;
+        if (qi_bpe_load_from_model(&tok, &m) != 0) {
+            fprintf(stderr, "Model has no embedded BPE vocabulary.\n");
+            qi_b3_model_close(&m);
+            return 1;
+        }
+
+        uint32_t prompt_ids[512];
+        const char *sys = "Você é o QI, assistente local em português. Responda de forma clara e curta.";
+        size_t n_prompt = qi_bpe_encode_chatml(&tok, sys, q, prompt_ids, 512u);
+
+        qi_b3_state_t st;
+        if (qi_b3_state_init(&st, &m, (uint32_t)(n_prompt + max_new + 8u), n_threads) != 0) {
+            fprintf(stderr, "State allocation failed\n");
+            qi_bpe_free(&tok);
+            qi_b3_model_close(&m);
+            return 1;
+        }
+
+        uint64_t tp0 = now_ns();
+        for (size_t i = 0; i + 1u < n_prompt; ++i) {
+            (void)qi_b3_forward_token_opts(&m, &st, prompt_ids[i], (uint32_t)i, 0);
+        }
+        const float *logits = qi_b3_forward_token_opts(&m, &st, prompt_ids[n_prompt - 1u], (uint32_t)(n_prompt - 1u), 1);
+        double prefill_s = (double)(now_ns() - tp0) / 1e9;
+
+        uint32_t recent[64];
+        size_t n_recent = 0;
+        uint32_t next_tok = qi_b3_sample_greedy_penalized(st.logits, m.hdr.vocab_size, recent, n_recent, 1.15f);
+        (void)logits;
+
+        printf("🧬 QI-Base3-LLM (%u threads | prefill %zu toks em %.2fs):\n", n_threads, n_prompt, prefill_s);
+        uint64_t tg0 = now_ns();
+        uint32_t gen = 0;
+        for (; gen < max_new; ++gen) {
+            if (next_tok == tok.eos_id || (tok.im_end_id > 0u && next_tok == tok.im_end_id)) break;
+            const char *piece = NULL;
+            size_t plen = qi_bpe_decode_piece(&tok, next_tok, &piece);
+            if (plen > 0u) {
+                fwrite(piece, 1u, plen, stdout);
+                fflush(stdout);
+            }
+            if (n_recent < 64u) recent[n_recent++] = next_tok;
+            else { memmove(recent, recent + 1, 63u * sizeof(uint32_t)); recent[63] = next_tok; }
+
+            (void)qi_b3_forward_token_opts(&m, &st, next_tok, (uint32_t)(n_prompt + gen), 1);
+            next_tok = qi_b3_sample_greedy_penalized(st.logits, m.hdr.vocab_size, recent, n_recent, 1.15f);
+        }
+        double gen_s = (double)(now_ns() - tg0) / 1e9;
+        printf("\n\n[%u tokens em %.2f s -> %.2f tok/s | 0 MUL / 0 float Base-3]\n",
+               gen, gen_s, gen_s > 0.0 ? (double)gen / gen_s : 0.0);
+
+        qi_b3_state_free(&st);
+        qi_bpe_free(&tok);
+        qi_b3_model_close(&m);
+        return 0;
     }
 
     if (strcmp(argv[1], "teach") == 0) {
