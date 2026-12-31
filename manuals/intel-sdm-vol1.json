@@ -1,0 +1,629 @@
+{
+  "pack_id": "intel-sdm-vol1",
+  "area": "Engenharia x86_64",
+  "subarea": "Intel 64 & IA-32 SDM Vol. 1 (Limpo)",
+  "source_file": "intel-sdm-vol1.pdf",
+  "count": 62,
+  "records": [
+    {
+      "id": "intel-sdm1-0001",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 65",
+      "pergunta": "O que é Capítulo 3: Basic Execution Environment em x86_64?",
+      "resposta": "This chapter describes the basic execution environment of an Intel 64 or IA-32 processor as seen by assemblylanguage programmers. It describes how the processor executes instructions and how it stores and manipulates data. (Intel SDM Vol. 1 · Pág. 65)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0002",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 82",
+      "pergunta": "O que é 4.3.4 RFLAGS Register in 64-Bit Mode em x86_64?",
+      "resposta": "In 64-bit mode, EFLAGS is extended to 64 bits and called RFLAGS. The upper 32 bits of RFLAGS register is reserved. (Intel SDM Vol. 1 · Pág. 82)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0003",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 84",
+      "pergunta": "O que é 3.7.1 Immediate Operands em x86_64?",
+      "resposta": "Some instructions use data encoded in the instruction itself as a source operand. These operands are called immediate operands (or simply immediates). (Intel SDM Vol. 1 · Pág. 84)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0004",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 89",
+      "pergunta": "O que é Capítulo 4: Data Types em x86_64?",
+      "resposta": "This chapter introduces data types defined for the Intel 64 and IA-32 architectures. A section at the end of this chapter describes the real-number and floating-point concepts used in x87 FPU and Intel SSE, SSE2, SSE3, SSSE3, SSE4, and AVX extensions. (Intel SDM Vol. 1 · Pág. 89)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0005",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 115",
+      "pergunta": "O que é Capítulo 5: Instruction Set Summary em x86_64?",
+      "resposta": "This chapter provides an abridged overview of Intel 64 and IA-32 instructions. Instructions are divided into the following groups: • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • Section 5.1, “General-Purpose Instructions.” Section 5.2, “x87 FPU Instructions.” Section 5.3, “x87 FPU AND SIMD State Management Instructions.” Section... (Intel SDM Vol. 1 · Pág. 115)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0006",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 118",
+      "pergunta": "O que é AVX512 em x86_64?",
+      "resposta": "BF16 3rd Generation Intel® Xeon® Scalable Processor Family based on Cooper Lake product, 4th generation Intel® Xeon® Scalable Processor Family based on Sapphire Rapids microarchitecture. AVX512_VP2INTERSECT 11th Generation Intel Core processor family based on Tiger Lake microarchitecture. (Not currently supported in any other processors). (Intel SDM Vol. 1 · Pág. 118)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0007",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 118",
+      "pergunta": "O que é TME em x86_64?",
+      "resposta": "MK2, PCONFIG 3rd Generation Intel® Xeon® Scalable Processor Family based on Ice Lake microarchitecture. WBNOINVD 3rd Generation Intel® Xeon® Scalable Processor Family based on Ice Lake microarchitecture. (Intel SDM Vol. 1 · Pág. 118)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0008",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 122",
+      "pergunta": "O que é 5.1.3 Decimal Arithmetic em x86_64?",
+      "resposta": "Instructions The decimal arithmetic instructions perform decimal arithmetic on binary coded decimal (BCD) data. DAA Decimal adjust after addition. DAS Decimal adjust after subtraction. (Intel SDM Vol. 1 · Pág. 122)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0009",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 127",
+      "pergunta": "O que é 5.2 X87 FPU INSTRUCTIONS em x86_64?",
+      "resposta": "The x87 FPU instructions are executed by the processor’s x87 FPU. (Intel SDM Vol. 1 · Pág. 127)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0010",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 144",
+      "pergunta": "O que é Horizontal Search em x86_64?",
+      "resposta": "PHMINPOSUW Finds the value and location of the minimum unsigned word from one of 8 horizontally packed unsigned words. The resulting value and location (offset within the source) are packed into the low dword of the destination XMM register. (Intel SDM Vol. 1 · Pág. 144)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0011",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 144",
+      "pergunta": "O que é Packed Test em x86_64?",
+      "resposta": "PTEST Performs a logical AND between the destination with this mask and sets the ZF flag if the result is zero. The CF flag (zero for TEST) is set if the inverted mask AND’d with the destination is all zeroes. (Intel SDM Vol. 1 · Pág. 144)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0012",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 144",
+      "pergunta": "O que é Dword Packing With Unsigned Saturation em x86_64?",
+      "resposta": "PACKUSDW 5.11 Packs dword to word with unsigned saturation. INTEL® SSE4.2 INSTRUCTION SET Five of the Intel SSE4.2 instructions operate on XMM register as a source or destination. These include four text/string processing instructions and one packed quadword compare SIMD instruction. (Intel SDM Vol. 1 · Pág. 144)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0013",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 145",
+      "pergunta": "O que é 5.13 Intel Advanced Vector Extensions (AVX) em x86_64?",
+      "resposta": "Vector Extensions (AVX) promote legacy 128-bit SIMD instruction sets that operate on the XMM register set to use a “vector extension” (VEX)... (Intel SDM Vol. 1 · Pág. 145)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0014",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 157",
+      "pergunta": "O que é Capítulo 6: Procedure Calls, Interrupts, And Exceptions em x86_64?",
+      "resposta": "This chapter describes the facilities in the Intel 64 and IA-32 architectures for executing calls to procedures or subroutines. It also describes how interrupts and exceptions are handled from the perspective of an application programmer. (Intel SDM Vol. 1 · Pág. 157)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0015",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 207",
+      "pergunta": "O que é Capítulo 8: Programming With The X87 Fpu em x86_64?",
+      "resposta": "The x87 Floating-Point Unit (FPU) provides high-performance floating-point processing capabilities for use in graphics processing, scientific, engineering, and business applications. (Intel SDM Vol. 1 · Pág. 207)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0016",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 233",
+      "pergunta": "O que é FBSTP em x86_64?",
+      "resposta": "Converted value cannot be represented in 18 decimal digits, or source value is an SNaN, QNaN, ± ∞ , or in an unsupported format. Store packed BCD integer indefinite value in the destination operand. FIST/FISTP: Converted value exceeds representable integer range of the destination operand, or source value is an SNaN, QNaN, ±∞, or in an unsupported format. (Intel SDM Vol. 1 · Pág. 233)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0017",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 241",
+      "pergunta": "O que é Capítulo 9: Programming With Intel Mmx Technology em x86_64?",
+      "resposta": "The Intel MMX technology was introduced into the IA-32 architecture in the Pentium II processor family and Pentium processor with MMX technology. (Intel SDM Vol. 1 · Pág. 241)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0018",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 293",
+      "pergunta": "O que é Passing Parameters in XMM Registers em x86_64?",
+      "resposta": "The state of XMM registers is preserved across procedure (or function) boundaries. Parameters can be passed from one procedure to another using XMM registers. (Intel SDM Vol. 1 · Pág. 293)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0019",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 293",
+      "pergunta": "O que é Saving XMM Register State on a Procedure or Function Call em x86_64?",
+      "resposta": "The state of XMM registers can be saved in two ways: using an FXSAVE instruction or a move instruction. FXSAVE saves the state of all XMM registers (along with the state of MXCSR and the x87 FPU registers). This instruction is typically used for major changes in the context of the execution environment, such as a task switch. (Intel SDM Vol. 1 · Pág. 293)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0020",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 294",
+      "pergunta": "O que é Caller-Save Recommendation for Procedure and Function Calls em x86_64?",
+      "resposta": "When making procedure (or function) calls from SSE or SSE2 code, a caller-save convention is recommended for saving the state of the calling procedure. Using this convention, any register whose content must survive intact across a procedure call must be stored in memory by the calling procedure prior to executing the call. (Intel SDM Vol. 1 · Pág. 294)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0021",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 294",
+      "pergunta": "O que é Branching on Arithmetic Operations em x86_64?",
+      "resposta": "There are no condition codes in SSE or SSE2 states. A packed-data comparison instruction generates a mask which can then be transferred to an integer register. The following code sequence provides an example of how to perform a conditional branch, based on the result of an Intel SSE2 arithmetic operation. cmppd movmskpd test jne 11-24 Vol. (Intel SDM Vol. 1 · Pág. 294)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0022",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 295",
+      "pergunta": "O que é Cacheability Hint Instructions em x86_64?",
+      "resposta": "Intel SSE and SSE2 cacheability control instructions enable the programmer to control prefetching, caching, loading, and storing of data. When correctly used, these instructions improve application performance. (Intel SDM Vol. 1 · Pág. 295)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0023",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 300",
+      "pergunta": "O que é 12.3.4 SIMD Floating-Point em x86_64?",
+      "resposta": "Instructions Provide Packed Addition/Subtraction The ADDSUBPS instruction has two 128-bit operands. (Intel SDM Vol. 1 · Pág. 300)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0024",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 303",
+      "pergunta": "O que é 12.6.1 Horizontal Addition/Subtraction em x86_64?",
+      "resposta": "In analogy to the packed, floating-point horizontal add and subtract instructions in Intel SSE3, SSSE3 offers similar capabilities on packed integer data. Data elements of signed words, doublewords are supported. (Intel SDM Vol. 1 · Pág. 303)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0025",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 304",
+      "pergunta": "O que é 12.6.3 Multiply and Add em x86_64?",
+      "resposta": "Packed Signed and Unsigned Bytes There are two multiply-and-add-packed-signed-unsigned-byte instructions (represented by one mnemonic). (Intel SDM Vol. 1 · Pág. 304)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0026",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 305",
+      "pergunta": "O que é 12.7 WRITING APPLICATIONS WITH SSSE3 EXTENSIONS em x86_64?",
+      "resposta": "The following sections give guidelines for writing application programs and operating-system code that use SSSE3 instructions. (Intel SDM Vol. 1 · Pág. 305)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0027",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 307",
+      "pergunta": "O que é Dword Multiply Instructions em x86_64?",
+      "resposta": "Intel SSE4.1 adds two dword multiply instructions that aid vectorization. They allow four simultaneous 32 bit by 32 bit multiplies. PMULLD returns a low 32-bits of the result and PMULDQ returns a 64-bit signed result. These represent the most common integer multiply operation. See Table 12-2. Table 12-2. (Intel SDM Vol. 1 · Pág. 307)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0028",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 307",
+      "pergunta": "O que é Floating-Point Dot Product Instructions em x86_64?",
+      "resposta": "Intel SSE4.1 adds two instructions for double precision (for up to 2 elements; DPPD) and single precision dot products (for up to 4 elements; DPPS). These dot-product instructions include source select and destination broadcast which generally improves the flexibility. For example, a single DPPS instruction can be used for a 2, 3, or 4 element dot product. (Intel SDM Vol. 1 · Pág. 307)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0029",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 308",
+      "pergunta": "O que é Streaming Load Hint Instruction em x86_64?",
+      "resposta": "Historically, CPU read accesses of WC memory type regions have significantly lower throughput than accesses to cacheable memory. The streaming load instruction in SSE4.1, MOVNTDQA, provides a non-temporal hint that can cause adjacent 16byte items within an aligned 64-byte region of WC memory type (a streaming line) to be fetched and held in a small set of... (Intel SDM Vol. 1 · Pág. 308)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0030",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 310",
+      "pergunta": "O que é Packed Blending Instructions em x86_64?",
+      "resposta": "Intel SSE4.1 adds 6 instructions used for blending (BLENDPS, BLENDPD, BLENDVPS, BLENDVPD, PBLENDVB, PBLENDW). Blending conditionally copies a data element in a source operand to the same element in the destination. Intel SSE4.1 instructions improve blending operations for most field sizes. (Intel SDM Vol. 1 · Pág. 310)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0031",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 310",
+      "pergunta": "O que é Packed Integer MIN/MAX Instructions em x86_64?",
+      "resposta": "Intel SSE4.1 adds 8 packed integer MIN and MAX instructions: PMINUW, PMINUD, PMINSB, PMINSD; PMAXUW, PMAXUD, PMAXSB, and PMAXSD. Four 32-bit integer packed MIN and MAX instructions operate on unsigned and signed dwords. Two instructions operate on signed bytes. Two instructions operate on unsigned words. See Table 12-4. Table 12-4. (Intel SDM Vol. 1 · Pág. 310)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0032",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 310",
+      "pergunta": "O que é Floating-Point Round Instructions with Selectable Rounding Mode em x86_64?",
+      "resposta": "High level languages and libraries often expose rounding operations having a variety of numeric rounding and exception behaviors. Using Intel SSE, SSE2, and SSE3 instructions to mitigate the rounding-mode-related problem is sometimes not straight forward. (Intel SDM Vol. 1 · Pág. 310)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0033",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 311",
+      "pergunta": "O que é Insertion and Extractions from XMM Registers em x86_64?",
+      "resposta": "Intel SSE4.1 adds 7 instructions (corresponding to 9 assembly instruction mnemonics) that simplify data insertion and extraction between general-purpose register (GPR) and XMM registers: EXTRACTPS, INSERTPS, PINSRB, PINSRD, PINSRQ, PEXTRB, PEXTRW, PEXTRD, and PEXTRQ. (Intel SDM Vol. 1 · Pág. 311)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0034",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 311",
+      "pergunta": "O que é Packed Integer Format Conversions em x86_64?",
+      "resposta": "A common type of operation on packed integers is the conversion by zero- or sign-extension of packed integers into wider data types. Intel SSE4.1 adds 12 instructions that convert from a smaller packed integer type to a larger integer type: PMOVSXBW, PMOVZXBW, PMOVSXBD, PMOVZXBD, PMOVSXWD, PMOVZXWD, PMOVSXBQ, PMOVZXBQ, PMOVSXWQ, PMOVZXWQ, PMOVSXDQ, and... (Intel SDM Vol. 1 · Pág. 311)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0035",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 312",
+      "pergunta": "O que é Improved Sums of Absolute Differences (SAD) for 4-Byte Blocks em x86_64?",
+      "resposta": "Intel SSE4.1 adds an instruction (MPSADBW) that performs eight 4-byte wide SAD operations per instruction to produce eight results. Compared to PSADBW, MPSADBW operates on smaller chunks (4-byte instead of 8-byte chunks); this makes the instruction better suited to video coding standards such as VC.1 and H.264. (Intel SDM Vol. 1 · Pág. 312)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0036",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 313",
+      "pergunta": "O que é String and Text Processing Instructions em x86_64?",
+      "resposta": "String and text processing instructions in Intel SSE4.2 allocates four opcodes to provide a rich set of string and text processing capabilities that traditionally required many more opcodes. These four instructions use XMM registers to process string or text elements of up to 128-bits (16 bytes or 8 words). (Intel SDM Vol. 1 · Pág. 313)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0037",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 314",
+      "pergunta": "O que é Memory Operand Alignment em x86_64?",
+      "resposta": "The text and string processing instructions in Intel SSE4.2 do not perform alignment checking on memory operands. This is different from most other 128-bit SIMD instructions accessing the XMM registers. The absence of an alignment check for these four instructions does not imply any modification to the existing definitions of other instructions. (Intel SDM Vol. 1 · Pág. 314)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0038",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 314",
+      "pergunta": "O que é Packed Comparison SIMD Integer Instruction em x86_64?",
+      "resposta": "Intel SSE4.2 also provides a 128-bit integer SIMD instruction PCMPGTQ that performs logical compare of greaterthan on packed integer quadwords. 12.12 WRITING APPLICATIONS WITH INTEL® SSE4 EXTENSIONS 12.12.1 Guidelines for Using Intel® SSE4 Extensions The following guidelines describe how to maximize the benefits of using Intel SSE4 extensions: • • Check... (Intel SDM Vol. 1 · Pág. 314)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0039",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 315",
+      "pergunta": "O que é Little-Endian Architecture and Big-Endian Specification (FIPS 197) em x86_64?",
+      "resposta": "FIPS 197 document defines the Advanced Encryption Standard (AES) and includes a set of test vectors for testing all of the steps in the algorithm, and can be used for testing and debugging. (Intel SDM Vol. 1 · Pág. 315)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0040",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 317",
+      "pergunta": "O que é AES Transformations and Functions em x86_64?",
+      "resposta": "The following functions and transformations are used in the algorithmic descriptions of AES instruction extensions AESDEC, AESDECLAST, AESENC, AESENCLAST, AESIMC, and AESKEYGENASSIST. Note that these transformations are expressed here in a Little Endian format (and not as in the FIPS 197 document). (Intel SDM Vol. 1 · Pág. 317)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0041",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 320",
+      "pergunta": "O que é PCLMULQDQ em x86_64?",
+      "resposta": "The PCLMULQDQ instruction performs carry-less multiplication of two 64-bit data into a 128-bit result. Carry-less multiplication of two 128-bit data into a 256-bit result can use PCLMULQDQ as building blocks. Carry-less multiplication is a component of many cryptographic systems. (Intel SDM Vol. 1 · Pág. 320)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0042",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 321",
+      "pergunta": "O que é Capítulo 13: Managing State Using The Xsave Feature Set em x86_64?",
+      "resposta": "The XSAVE feature set extends the functionality of the FXSAVE and FXRSTOR instructions (see Section 10.5, “FXSAVE and FXRSTOR Instructions”) by supporting the saving and restoring of processor state in addition to the x87 execution environment (x87 state) and the registers used by the streaming SIMD extensions (SSE state). (Intel SDM Vol. 1 · Pág. 321)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0043",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 334",
+      "pergunta": "O que é HDC State em x86_64?",
+      "resposta": "The register state used by hardware duty cycling (HDC state) comprises the IA32_PM_CTL1 MSR. As noted in Section 13.1, the XSAVE feature set manages HDC state as supervisor state component 13. Thus, HDC state is located in the extended region of the XSAVE area (see Section 13.4.3). (Intel SDM Vol. 1 · Pág. 334)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0044",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 334",
+      "pergunta": "O que é UINTR State em x86_64?",
+      "resposta": "The register state used by user interrupts (UINTR state) comprises 48 bytes in memory with the following layout: 1. The IA32_S_CET and IA32_INTERRUPT_SSP_TABLE_ADDR MSRs also control CET when CPL < 3. However, they are not managed by the XSAVE feature set and are thus not considered in this chapter. 13-14 Vol. 1 (Intel SDM Vol. 1 · Pág. 334)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0045",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 336",
+      "pergunta": "O que é LBR State em x86_64?",
+      "resposta": "The register state used by last-branch records (LBR state) comprises 101 MSRs organized as follows: IA32_LBR_CTL; IA32_LBR_DEPTH; IA32_LER_FROM_IP; IA32_LER_TO_IP; IA32_LER_INFO; and 32 triples of MSRs, IA32_LBR_i_FROM_IP, IA32_LBR_i_TO_IP, IA32_LBR_i_INFO, for each value of i, 0 ≤ i ≤ 31. (Intel SDM Vol. 1 · Pág. 336)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0046",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 336",
+      "pergunta": "O que é HWP State em x86_64?",
+      "resposta": "The register state used by hardware P-states (HWP state) comprises the IA32_HWP_REQUEST MSR. As noted in Section 13.1, the XSAVE feature set manages HWP state as supervisor state component 16. Thus, HWP state is located in the extended region of the XSAVE area (see Section 13.4.3). (Intel SDM Vol. 1 · Pág. 336)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0047",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 337",
+      "pergunta": "O que é AMX State em x86_64?",
+      "resposta": "The register state used by the Intel® Advanced Matrix Extensions (Intel AMX) comprises two state components, TILECFG and TILEDATA. Together, these two state components compose AMX state. As noted in Section 13.1, the XSAVE feature set manages AMX state as state components 17–18. (Intel SDM Vol. 1 · Pág. 337)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0048",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 349",
+      "pergunta": "O que é Capítulo 14: Programming With Intel Avx, Fma, And Intel Avx2 em x86_64?",
+      "resposta": "Intel® Advanced Vector Extensions (Intel® AVX) introduces 256-bit vector processing capability. The Intel AVX instruction set extends 128-bit SIMD instruction sets by employing a new instruction encoding scheme via a vector extension prefix (VEX). (Intel SDM Vol. 1 · Pág. 349)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0049",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 361",
+      "pergunta": "O que é MMX em x86_64?",
+      "resposta": "Instructions referencing MMX registers do not support VEX. Scalar: Scalar instructions are not promoted to 256-bit. Integer: Integer instructions are not promoted. (Intel SDM Vol. 1 · Pág. 361)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0050",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 365",
+      "pergunta": "O que é 14.3.1 Detection of VEX-Encoded AES and VPCLMULQDQ em x86_64?",
+      "resposta": "The VAESDEC/VAESDECLAST/VAESENC/VAESENCLAST/VAESIMC/VAESKEYGENASSIST instructions operate on YMM states. The detection sequence must combine checking for CPUID.01H:ECX.AES[25] = 1 and the sequence for detection application support for Intel AVX. Example 14-2. (Intel SDM Vol. 1 · Pág. 365)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0051",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 368",
+      "pergunta": "O que é 14.4.1 Detection of F16C em x86_64?",
+      "resposta": "Instructions Applications using float 16 instruction must follow a detection sequence similar to Intel AVX to ensure: • • • The OS has enabled YMM state management support. The processor supports Intel AVX as indicated by the CPUID feature flag, i.e., CPUID.01H:ECX.AVX[28] = 1. (Intel SDM Vol. 1 · Pág. 368)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0052",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 374",
+      "pergunta": "O que é 14.7 PROMOTED VECTOR INTEGER INSTRUCTIONS IN INTEL AVX2 em x86_64?",
+      "resposta": "In Intel AVX2, most SSSE3 and Intel SSE, SSE2, SSE3, and SSE4 vector integer instructions have been promoted to support VEX.256 encodings. Table 14-18 summarizes the promotion status for existing instructions. (Intel SDM Vol. 1 · Pág. 374)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0053",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 386",
+      "pergunta": "O que é 15.1.4 Instruction Syntax Enhancement em x86_64?",
+      "resposta": "The architecture of EVEX encoding enhances the vector instruction encoding scheme in the following way: • 512-bit vector-length, up to 32 ZMM registers, and enhanced vector... (Intel SDM Vol. 1 · Pág. 386)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0054",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 409",
+      "pergunta": "O que é SMX em x86_64?",
+      "resposta": "GETSEC. Instructions that update segment registers, debug registers and/or control registers: MOV to DS/ES/FS/GS/SS, POP DS/ES/FS/GS/SS, LDS, LES, LFS, LGS, LSS, SWAPGS, WRFSBASE, WRGSBASE, LGDT, SGDT, LIDT, SIDT, LLDT, SLDT, LTR, STR, Far CALL, Far JMP, Far RET, IRET, MOV to DRx, MOV to CR0/CR2/CR3/CR4/CR8, CLTS, and LMSW. (Intel SDM Vol. 1 · Pág. 409)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0055",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 409",
+      "pergunta": "O que é VMX em x86_64?",
+      "resposta": "VMPTRLD, VMPTRST, VMCLEAR, VMREAD, VMWRITE, VMCALL, VMLAUNCH, VMRESUME, VMXOFF, VMXON, INVEPT, INVVPID, and VMFUNC. UD0, UD1, UD2, UDB, RSM, RDMSR, WRMSR, WRPKRU, HLT, MONITOR, MWAIT, and VZEROUPPER. (Intel SDM Vol. 1 · Pág. 409)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0056",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 417",
+      "pergunta": "O que é JMP em x86_64?",
+      "resposta": "If the next instruction retired after an indirect JMP is not an ENDBR32 instruction in legacy and compatibility mode, or ENDBR64 instruction in 64-bit mode, then a #CP fault is generated. Below JMP instructions are tracked to enforce an ENDBRANCH. (Intel SDM Vol. 1 · Pág. 417)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0057",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 417",
+      "pergunta": "O que é CALL em x86_64?",
+      "resposta": "If the next instruction retired after an indirect CALL is not an ENDBR32 instruction in legacy and compatibility mode, or ENDBR64 in 64-bit mode, then a #CP fault is generated. Below CALL instructions are tracked to enforce an ENDBRANCH. (Intel SDM Vol. 1 · Pág. 417)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0058",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 420",
+      "pergunta": "O que é Indirect Branch Tracking em x86_64?",
+      "resposta": "The hardware implements two CET indirect branch tracker state machines, one for user mode (CPL == 3) and one for supervisor mode (CPL < 3). At any time, which of the CET indirect branch trackers is in the active state depends on the CPL of the machine. When a user space program is executing, the CPL 3 CET indirect branch tracker is active. (Intel SDM Vol. 1 · Pág. 420)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0059",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 428",
+      "pergunta": "O que é 19.1.2 TMUL Architecture Details em x86_64?",
+      "resposta": "The supported parameters for the TMUL architecture are reported via CPUID; see “CPUID—CPU Identification” in the Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 2A, for details. These parameters include a maximum height (tmul_maxk) and a maximum SIMD dimension (tmul_maxn). (Intel SDM Vol. 1 · Pág. 428)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0060",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 433",
+      "pergunta": "O que é Capítulo 20: Input/Output em x86_64?",
+      "resposta": "In addition to transferring data to and from external memory, IA-32 processors can also transfer data to and from input/output ports (I/O ports). I/O ports are created in system hardware by circuity that decodes the control, data, and address pins on the processor. These I/O ports are then configured to communicate with peripheral devices. (Intel SDM Vol. 1 · Pág. 433)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0061",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 574",
+      "pergunta": "O que é BNDREGS em x86_64?",
+      "resposta": "CPUID.0DH.00H:EAX[3] indicates XCR0.BNDREGS[bit 3] is supported. This bit indicates bound register component of Intel MPX state, comprised of four bounds registers, BND0-BND3 (see Appendix E.3.2). • (Intel SDM Vol. 1 · Pág. 574)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    },
+    {
+      "id": "intel-sdm1-0062",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Intel SDM Vol. 1 · Pág. 574",
+      "pergunta": "O que é BNDCSR em x86_64?",
+      "resposta": "CPUID.0DH.00H:EAX[4] indicates XCR0.BNDCSR[bit 4] is supported. This bit indicates bounds configuration and status component of Intel MPX comprised of BNDCFGU and BNDSTATUS. OS must enable both BNDCSR and BNDREGS bits in XCR0 to ensure full Intel MPX support to applications. (Intel SDM Vol. 1 · Pág. 574)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "sdm-v1"
+    }
+  ]
+}

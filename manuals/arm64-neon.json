@@ -1,0 +1,259 @@
+{
+  "pack_id": "arm64-neon",
+  "area": "Engenharia ARM64",
+  "subarea": "NEON Programmer Guide Armv8-A (Limpo)",
+  "source_file": "arm64-neon.pdf",
+  "count": 25,
+  "records": [
+    {
+      "id": "arm64-neon-0001",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "NEON Armv8-A · Pág. 6",
+      "pergunta": "O que é a arquitetura Arm NEON (SIMD) em ARM64?",
+      "resposta": "Arm Neon technology is a 64-bit or 128-bit hybrid Single Instruction Multiple Data (SIMD) architecture that is designed to accelerate the performance of multimedia and signal processing applications. (ARM64 NEON Guide · Pág. 6)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "neon-v8a"
+    },
+    {
+      "id": "arm64-neon-0002",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "NEON Armv8-A · Pág. 7",
+      "pergunta": "O que é Load and store - example RGB conversion no ARM64 NEON?",
+      "resposta": "This section considers an example task of converting RGB data to BGR color data. In a 24-bit RGB image, the pixels are arranged in memory as R, G, B, R, G, B, and so on. (ARM64 NEON Guide · Pág. 7)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "neon-v8a"
+    },
+    {
+      "id": "arm64-neon-0003",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "NEON Armv8-A · Pág. 9",
+      "pergunta": "O que é Load and store - data structures no ARM64 NEON?",
+      "resposta": "Neon structure load instructions read data from memory into 64-bit Neon registers, with optional deinterleaving. (ARM64 NEON Guide · Pág. 9)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "neon-v8a"
+    },
+    {
+      "id": "arm64-neon-0004",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "NEON Armv8-A · Pág. 10",
+      "pergunta": "Como funciona a sintaxe LD e ST intercalada (interleave) no ARM64 NEON?",
+      "resposta": "Load and store - data structures ◦ The operation, either LD for loads or ST for stores. ◦ A numeric interleave pattern specifying the number of elements in each structure. A set of 64-bit Neon registers to be read or written. (ARM64 NEON Guide · Pág. 10)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "neon-v8a"
+    },
+    {
+      "id": "arm64-neon-0005",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "NEON Armv8-A · Pág. 14",
+      "pergunta": "Como carregar 48 bytes com múltiplos registradores no ARM64 NEON?",
+      "resposta": "example, the following instruction loads 48 bytes of data, using three registers, each containing 16 x 1 byte data elements. (ARM64 NEON Guide · Pág. 14)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "neon-v8a"
+    },
+    {
+      "id": "arm64-neon-0006",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "NEON Armv8-A · Pág. 15",
+      "pergunta": "O que é Load and store - leftovers no ARM64 NEON?",
+      "resposta": "A common situation when coding for Neon is dealing with input data that is not an exact multiple of the number of lanes in the vector register. (ARM64 NEON Guide · Pág. 15)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "neon-v8a"
+    },
+    {
+      "id": "arm64-neon-0007",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "NEON Armv8-A · Pág. 22",
+      "pergunta": "O que é Permutation - rearranging vectors no ARM64 NEON?",
+      "resposta": "When writing programs for SIMD architectures like Neon, performance is often directly related to data ordering. The ordering of data in memory might be inappropriate or suboptimal for the operation that you want to perform. (ARM64 NEON Guide · Pág. 22)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "neon-v8a"
+    },
+    {
+      "id": "arm64-neon-0008",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "NEON Armv8-A · Pág. 24",
+      "pergunta": "O que é Permutation - Neon instructions no ARM64 NEON?",
+      "resposta": "Neon provides several different kinds of permute instruction to perform different operations: • Move instructions • Reverse instructions • Extraction instructions • Transpose instructions • Interleave instructions • Lookup table... (ARM64 NEON Guide · Pág. 24)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "neon-v8a"
+    },
+    {
+      "id": "arm64-neon-0009",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "NEON Armv8-A · Pág. 25",
+      "pergunta": "Como funcionam instruções de permutação e cópia de lanes no ARM64 NEON?",
+      "resposta": "The instructions copy a single fixed sequence of bits into one or more lanes in a destination register. • The instructions do not perform any floating-point type conversion. If you need to move more than one value, see the other instructions below. (ARM64 NEON Guide · Pág. 25)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "neon-v8a"
+    },
+    {
+      "id": "arm64-neon-0010",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "NEON Armv8-A · Pág. 28",
+      "pergunta": "O que faz a instrução EXT (Extraction) no ARM64 NEON?",
+      "resposta": "Extraction instructions The extract instruction, EXT, creates a new vector by extracting consecutive lanes from two different source vectors. An index number, n, specifies the lowest lane from the first source vector to include in the destination vector. (ARM64 NEON Guide · Pág. 28)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "neon-v8a"
+    },
+    {
+      "id": "arm64-neon-0011",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "NEON Armv8-A · Pág. 30",
+      "pergunta": "O que faz a instrução SQXTN2 no ARM64 NEON?",
+      "resposta": "Instruction Description SQXTN2 Signed saturating extract and narrow into upper halves. All values are signed integer values. Large values saturate to the maximum positive or negative integer value. SQXTUN Signed saturating extract and unsigned narrow. (ARM64 NEON Guide · Pág. 30)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "neon-v8a"
+    },
+    {
+      "id": "arm64-neon-0012",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "NEON Armv8-A · Pág. 32",
+      "pergunta": "O que fazem as instruções TRN1 e TRN2 (Transposition) no ARM64 NEON?",
+      "resposta": "Figure 6-15: Transposition instructions TRN1 V2.43, V0.4S, V1.4S F V0 TRN2 V3.4S, V0.4S, V1.4S E B A V0 F E B A V2 G E C A V2 H F D B V1 H G D C V3 H G D C The following diagram shows the transposed matrices: Figure 6-16: Example matrices transposed A B A C C D... (ARM64 NEON Guide · Pág. 32)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "neon-v8a"
+    },
+    {
+      "id": "arm64-neon-0013",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "NEON Armv8-A · Pág. 33",
+      "pergunta": "O que fazem as instruções ZIP1 e ZIP2 (Interleaving) no ARM64 NEON?",
+      "resposta": "Figure 6-17: Interleaving with ZIP1 and ZIP2 A V3 B C D E F G H I J K L M N O P V1 a A b B c C d D e E f F g G h H i I j J k K l L m M n N o O p P V2 a V4 b c d e f g h i j k l m n o ZIP2 V1.16B, V3.16B, V4.16B p ZIP1 V2.16B, V3.16B, V4.16B The UZIP1 and UZIP2... (ARM64 NEON Guide · Pág. 33)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "neon-v8a"
+    },
+    {
+      "id": "arm64-neon-0014",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "NEON Armv8-A · Pág. 34",
+      "pergunta": "Quando usar as instruções TBL e TBX no ARM64 NEON?",
+      "resposta": "The TBL and TBX instructions are very powerful, so only use these instructions when necessary. On most systems a short sequence of fixed pattern permutations is faster. (ARM64 NEON Guide · Pág. 34)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "neon-v8a"
+    },
+    {
+      "id": "arm64-neon-0015",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "NEON Armv8-A · Pág. 35",
+      "pergunta": "O que é Matrix multiplication no ARM64 NEON?",
+      "resposta": "In this section of the guide, we look at how you can use Neon to perform an example data processing task. Specifically, we show you how to efficiently multiply four-by-four matrices together, an operation frequently used in the world of D graphics. (ARM64 NEON Guide · Pág. 35)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "neon-v8a"
+    },
+    {
+      "id": "arm64-neon-0016",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "NEON Armv8-A · Pág. 38",
+      "pergunta": "Quantos registradores de 128 bits o ARM64 NEON possui?",
+      "resposta": "Neon provides 32 registers. Each register is 128 bits wide. We can load all the elements from both input matrices into registers, and still have registers left over to use as accumulators. (ARM64 NEON Guide · Pág. 38)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "neon-v8a"
+    },
+    {
+      "id": "arm64-neon-0017",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "NEON Armv8-A · Pág. 42",
+      "pergunta": "O que é Shifting left and right no ARM64 NEON?",
+      "resposta": "This section of the guide introduces the different shift operations that are provided by Neon. An example shows how to use these shifting operations to convert image data between commonly used color depths. (ARM64 NEON Guide · Pág. 42)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "neon-v8a"
+    },
+    {
+      "id": "arm64-neon-0018",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "NEON Armv8-A · Pág. 43",
+      "pergunta": "O que faz a instrução NEON SSHL em ARM64?",
+      "resposta": "SSHL: Signed Shift Left USHR - Unsigned Shift Right (ARM64 NEON Guide · Pág. 43)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "neon-v8a"
+    },
+    {
+      "id": "arm64-neon-0019",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "NEON Armv8-A · Pág. 44",
+      "pergunta": "Quais são os modificadores de shift (Q, R, L, N) no ARM64 NEON?",
+      "resposta": "Modifier Values Description Example instruction Q Saturating. Sets each result element to the minimum or maximum of the representable range, if the result exceeds that range. The number of bits and sign type of the vector are used to determine the saturation range. (ARM64 NEON Guide · Pág. 44)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "neon-v8a"
+    },
+    {
+      "id": "arm64-neon-0020",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "NEON Armv8-A · Pág. 44",
+      "pergunta": "O que faz a instrução NEON SQSHL em ARM64?",
+      "resposta": "SQSHL: Signed saturating Shift Left <round> R Rounding. Specifies whether vector element values are rounded after shifting. This operation corrects for the bias that is caused by truncation when shifting right. (ARM64 NEON Guide · Pág. 44)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "neon-v8a"
+    },
+    {
+      "id": "arm64-neon-0021",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "NEON Armv8-A · Pág. 44",
+      "pergunta": "O que faz a instrução NEON URSHR em ARM64?",
+      "resposta": "URSHR: Unsigned Rounding Shift Right The direction to shift, either left or right. (ARM64 NEON Guide · Pág. 44)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "neon-v8a"
+    },
+    {
+      "id": "arm64-neon-0022",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "NEON Armv8-A · Pág. 44",
+      "pergunta": "O que faz a instrução NEON SRSHR em ARM64?",
+      "resposta": "SRSHR: Signed Rounding Shift Right <sat> <dir> LR <scale> L, L2 Long (L) causes the number of bits in each element of the result to be doubled. Narrow (N) N, N2 causes the number of bits in each element of the result to be halved. (ARM64 NEON Guide · Pág. 44)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "neon-v8a"
+    },
+    {
+      "id": "arm64-neon-0023",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "NEON Armv8-A · Pág. 44",
+      "pergunta": "O que faz a instrução NEON SHRN em ARM64?",
+      "resposta": "SHRN: Shift Right Narrow SHRN2 - Shift Right Narrow (upper) (ARM64 NEON Guide · Pág. 44)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "neon-v8a"
+    },
+    {
+      "id": "arm64-neon-0024",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "NEON Armv8-A · Pág. 44",
+      "pergunta": "O que faz a instrução NEON SHLL2 em ARM64?",
+      "resposta": "SHLL2: Shift Left Long (upper) Some combinations of these modifiers do not describe useful operations, so Neon does not provide these instructions. For example, a saturating shift right would be called UQSHR or SQSHR. However, this operation is unnecessary. Right shifting makes results smaller, so result values can never exceed the available range. (ARM64 NEON Guide · Pág. 44)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "neon-v8a"
+    },
+    {
+      "id": "arm64-neon-0025",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "NEON Armv8-A · Pág. 45",
+      "pergunta": "O que faz a instrução NEON SSHR em ARM64?",
+      "resposta": "Neon instruction Description SSHR Signed Shift Right (immediate). Shifting left and right Signed Shift Right and Accumulate (immediate). SSRA Unsigned saturating Rounding Shift Left (register). UQRSHL UQRSHRN, UQRSHRN2 Unsigned saturating Rounded Shift Right Narrow (immediate). (ARM64 NEON Guide · Pág. 45)",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "neon-v8a"
+    }
+  ]
+}
