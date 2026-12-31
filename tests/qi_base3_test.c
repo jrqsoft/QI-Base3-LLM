@@ -217,11 +217,64 @@ static int test_transformer_end_to_end(void) {
     return 0;
 }
 
+#include "../src/qi_math_eval.h"
+
+static int test_math_coprocessor(void) {
+    struct { const char *q; const char *expect_prefix; } good[] = {
+        { "2 elevado a 64",              "18.446.744.073.709.551.616" },
+        { "Quanto é 2^64?",              "18.446.744.073.709.551.616" },
+        { "2 x pi",                      "6.283185307" },
+        { "2 * π",                       "6.283185307" },
+        { "quanto é a raiz quadrada de 144?", "12" },
+        { "seno de 30 graus",            "0.5" },
+        { "cosseno de 60 graus",         "0.5" },
+        { "log10(1000)",                 "3" },
+        { "log2(1024)",                  "10" },
+        { "10% de 250",                  "25" },
+        { "(3 + 5) * 2^8",               "2.048" },
+        { "0xFF + 1",                    "256 (hex: 0x100)" },
+        { "0b101010",                    "42 (hex: 0x2A)" },
+        { "3 elevado a 3",               "27" },
+        { "7 vezes 8",                   "56" },
+        { "10 dividido por 4",           "2.5" },
+    };
+    char buf[256];
+    for (size_t i = 0; i < sizeof(good) / sizeof(good[0]); ++i) {
+        if (!qi_math_try_eval(good[i].q, buf, sizeof(buf))) {
+            fprintf(stderr, "[FAIL] Math missed: \"%s\"\n", good[i].q);
+            return 1;
+        }
+        if (strncmp(buf, good[i].expect_prefix, strlen(good[i].expect_prefix)) != 0) {
+            fprintf(stderr, "[FAIL] Math \"%s\": got \"%s\", expected prefix \"%s\"\n",
+                    good[i].q, buf, good[i].expect_prefix);
+            return 1;
+        }
+    }
+
+    /* Non-math prompts MUST return 0 so Flash/LLM handles them normally */
+    const char *non_math[] = {
+        "oi", "e", "bom dia", "42", "como funciona C11?",
+        "me conta uma historia", "por que o servidor sai da tomada?",
+        "qual o telefone da pizzaria 2", "em c11 como usar printf"
+    };
+    for (size_t i = 0; i < sizeof(non_math) / sizeof(non_math[0]); ++i) {
+        if (qi_math_try_eval(non_math[i], buf, sizeof(buf))) {
+            fprintf(stderr, "[FAIL] False positive math on \"%s\" -> \"%s\"\n", non_math[i], buf);
+            return 1;
+        }
+    }
+
+    printf("[PASS] Test 4 (Coprocessador Matematico C11: %zu contas exatas + %zu guardas nao-matematicas OK!)\n",
+           sizeof(good) / sizeof(good[0]), sizeof(non_math) / sizeof(non_math[0]));
+    return 0;
+}
+
 int main(void) {
     printf("=== QI-Base3-LLM C11 Bare-Metal Test Suite ===\n");
     if (test_quant_fidelity() != 0) return 1;
     if (test_gemv_exactness() != 0) return 1;
     if (test_transformer_end_to_end() != 0) return 1;
+    if (test_math_coprocessor() != 0) return 1;
     printf("=== ALL QI-BASE3-LLM TESTS PASSED ===\n");
     return 0;
 }

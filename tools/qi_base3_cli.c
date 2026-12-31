@@ -12,6 +12,7 @@
 #endif
 
 #include "../src/qi_base3.h"
+#include "../src/qi_math_eval.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -90,9 +91,23 @@ int main(int argc, char **argv) {
                 "Usage:\n"
                 "  %s create <out.tdb3> <tiny|125m|500m|1.5b>\n"
                 "  %s bench  <model.tdb3> [n_tokens] [n_threads]\n"
-                "  %s info   <model.tdb3>\n",
-                argv[0], argv[0], argv[0]);
+                "  %s info   <model.tdb3>\n"
+                "  %s math   \"<expressao>\"\n",
+                argv[0], argv[0], argv[0], argv[0]);
         return 1;
+    }
+
+    if (strcmp(argv[1], "math") == 0) {
+        char ans[256];
+        uint64_t t0 = now_ns();
+        int ok = qi_math_try_eval(argv[2], ans, sizeof(ans));
+        uint64_t us = (now_ns() - t0) / 1000u;
+        if (ok) {
+            printf("🧮 Coprocessador C11 (%llu us): %s\n", (unsigned long long)us, ans);
+            return 0;
+        }
+        printf("Não é expressão matemática pura -> rotear para Flash/LLM.\n");
+        return 2;
     }
 
     if (strcmp(argv[1], "create") == 0) {

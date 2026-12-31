@@ -17,11 +17,14 @@ $(BUILD_DIR):
 $(BUILD_DIR)/qi_base3.o: src/qi_base3.c src/qi_base3.h src/qi_bare_metal.h src/bare_metal_regs.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) -c src/qi_base3.c -o $@
 
-$(BUILD_DIR)/qi-base3: $(BUILD_DIR)/qi_base3.o tools/qi_base3_cli.c | $(BUILD_DIR)
-	$(CC) $(CFLAGS) $(BUILD_DIR)/qi_base3.o tools/qi_base3_cli.c -o $@ $(LDFLAGS)
+$(BUILD_DIR)/qi_math_eval.o: src/qi_math_eval.c src/qi_math_eval.h | $(BUILD_DIR)
+	$(CC) $(CFLAGS) -c src/qi_math_eval.c -o $@
 
-$(BUILD_DIR)/qi_base3_test: $(BUILD_DIR)/qi_base3.o tests/qi_base3_test.c | $(BUILD_DIR)
-	$(CC) $(CFLAGS) $(BUILD_DIR)/qi_base3.o tests/qi_base3_test.c -o $@ $(LDFLAGS)
+$(BUILD_DIR)/qi-base3: $(BUILD_DIR)/qi_base3.o $(BUILD_DIR)/qi_math_eval.o tools/qi_base3_cli.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(BUILD_DIR)/qi_base3.o $(BUILD_DIR)/qi_math_eval.o tools/qi_base3_cli.c -o $@ $(LDFLAGS)
+
+$(BUILD_DIR)/qi_base3_test: $(BUILD_DIR)/qi_base3.o $(BUILD_DIR)/qi_math_eval.o tests/qi_base3_test.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(BUILD_DIR)/qi_base3.o $(BUILD_DIR)/qi_math_eval.o tests/qi_base3_test.c -o $@ $(LDFLAGS)
 
 test: $(BUILD_DIR)/qi_base3_test
 	./$(BUILD_DIR)/qi_base3_test
@@ -33,7 +36,7 @@ bench: $(BUILD_DIR)/qi-base3
 
 android-arm64: | $(BUILD_DIR)
 	$(NDK_CC) -std=c11 -D_GNU_SOURCE -O3 -march=armv8.2-a+dotprod -fomit-frame-pointer \
-		-Wall -Wextra -Werror src/qi_base3.c tools/qi_base3_cli.c -o $(BUILD_DIR)/qi-base3-arm64 -lm
+		-Wall -Wextra -Werror src/qi_base3.c src/qi_math_eval.c tools/qi_base3_cli.c -o $(BUILD_DIR)/qi-base3-arm64 -lm
 
 audit-arm64: android-arm64
 	@echo "=== ARM64 Disassembly Audit: qi_b3_dot_block_leaf ==="
