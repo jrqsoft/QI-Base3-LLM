@@ -83,3 +83,33 @@ make audit-arm64
 - [ ] Kernel SIMD vetorizado **ARM64 NEON (`vqtbl1q_u8`)** e **x86 AVX2 (`vpshufb`)** para multiplicar o throughput em 4×–8× no mesmo formato `.tdb3`
 - [ ] Conversor streaming **`gguf2tdb3`** para importar pesos treinados reais (ex.: modelos de código e BitNet b1.58) + tokenizador BPE nativo em C11
 - [ ] Integração como backend nativo opcional no **QI Assistant App (Android)** ao lado do Cofre Flash `.tdbl`
+
+---
+
+## The World Runs on Base-3
+
+![QI Base-3 — Everything is three](img/qi-base3-everything-is-three.webp)
+
+Binary (`0` and `1`) is great for flipping a switch — but look closely with an engineer's eye and **the real world runs in threes**:
+
+- **Space & motion:** `X, Y, Z` (and `Roll, Pitch, Yaw`)
+- **Color & light:** `R, G, B` (and the three cone types in the human retina)
+- **Time & causality:** `Past, Present, Future`
+- **Power:** `Phase A, Phase B, Phase C` (three-phase)
+- **Audio & mixing:** `Low, Mid, High`
+- **Signal logic:** `Negative, Zero, Positive` — the exact root of the `{0, ±1, ±3, ±9}` weights in this engine
+
+While the industry stacks floating-point math and GPU clusters to approximate continuity, **QI-Base3-LLM** goes back to what physics figured out long ago: **three states, aligned bitplanes, and pure `Shift+ADD` straight on silicon.**
+
+## O Mundo Gira em Base-3
+
+O binário (`0` e `1`) é ótimo para chavear tomada — mas, quando você olha com olho de engenheiro, **o mundo real é estruturado em trios**:
+
+- **Espaço e movimento:** `X, Y, Z` (e `Roll, Pitch, Yaw`)
+- **Cor e luz:** `R, G, B` (e os três cones da retina)
+- **Tempo e causalidade:** `Passado, Presente, Futuro`
+- **Energia:** `Fase A, Fase B, Fase C` (trifásico)
+- **Áudio e mixagem:** `Grave, Médio, Agudo`
+- **Lógica de sinal:** `Negativo, Zero, Positivo` — exatamente a raiz dos pesos `{0, ±1, ±3, ±9}` deste motor
+
+Enquanto a indústria empilha ponto flutuante e clusters de GPU para fingir que tudo é contínuo, o **QI-Base3-LLM** volta para o básico que a física já resolveu faz tempo: **três estados, bitplanes alinhados e `Shift+ADD` direto no silício.**
