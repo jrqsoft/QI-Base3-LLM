@@ -611,6 +611,56 @@ static int test_cpu_register_cycle_table(void) {
     return 0;
 }
 
+#include "../src/qi_c_vm.h"
+
+static int test_c_vm_in_memory(void) {
+    qi_cvm_result_t res;
+
+    /* 1. Classic main.c with printf + bitwise shift + float formatting (zero external compiler!) */
+    const char *prog1 =
+        "#include <stdio.h>\n"
+        "int base3_mul3(int x) { return x + (x << 1); }\n"
+        "int main() {\n"
+        "    int s = 0;\n"
+        "    for (int i = 1; i <= 5; i++) s += base3_mul3(i);\n"
+        "    double p = (220.0 * 220.0) / 1.82;\n"
+        "    printf(\"Soma=%d P=%.2fW 2^10=%d\\n\", s, p, 1 << 10);\n"
+        "    return 42;\n"
+        "}\n";
+    if (!qi_cvm_run(prog1, &res) || res.exit_code != 42 ||
+        strstr(res.stdout_buf, "Soma=45 P=26593.41W 2^10=1024") == NULL) {
+        fprintf(stderr, "[FAIL] C-VM prog1 failed: ok=%d exit=%lld out=\"%s\" err=\"%s\"\n",
+                res.ok, (long long)res.exit_code, res.stdout_buf, res.error_msg);
+        return 1;
+    }
+
+    /* 2. Recursion + array inside sandbox */
+    const char *prog2 =
+        "int fib(int n) { if (n <= 1) return n; return fib(n - 1) + fib(n - 2); }\n"
+        "int main() { int a[3] = {10, 20, 30}; printf(\"fib7=%d sum=%d\", fib(7), a[0] + a[2]); return 0; }\n";
+    if (!qi_cvm_run(prog2, &res) || strstr(res.stdout_buf, "fib7=13 sum=40") == NULL) {
+        fprintf(stderr, "[FAIL] C-VM prog2 failed: out=\"%s\" err=\"%s\"\n", res.stdout_buf, res.error_msg);
+        return 1;
+    }
+
+    /* 3. Sandbox safety: division by zero MUST be blocked cleanly */
+    if (qi_cvm_run("int main() { int x = 10 / 0; printf(\"%d\", x); return 0; }", &res) ||
+        strstr(res.error_msg, "divisão por zero") == NULL) {
+        fprintf(stderr, "[FAIL] C-VM div/0 guard failed: err=\"%s\"\n", res.error_msg);
+        return 1;
+    }
+
+    /* 4. Sandbox safety: infinite loop MUST be stopped cleanly */
+    if (qi_cvm_run("int main() { while (1) { } return 0; }", &res) ||
+        strstr(res.error_msg, "Limite de passos") == NULL) {
+        fprintf(stderr, "[FAIL] C-VM anti-infinite-loop guard failed: err=\"%s\"\n", res.error_msg);
+        return 1;
+    }
+
+    printf("[PASS] Test 9 (Motor C in-memory qi_c_vm sem compilador: main.c + printf + for + funcoes + recursao + arrays + travas div/0 e loop infinito OK!)\n");
+    return 0;
+}
+
 int main(void) {
     printf("=== QI-Base3-LLM C11 Bare-Metal Test Suite ===\n");
     if (test_quant_fidelity() != 0) return 1;
@@ -621,6 +671,7 @@ int main(void) {
     if (test_formula_quarantine() != 0) return 1;
     if (test_plastic_flash_db() != 0) return 1;
     if (test_cpu_register_cycle_table() != 0) return 1;
+    if (test_c_vm_in_memory() != 0) return 1;
     printf("=== ALL QI-BASE3-LLM TESTS PASSED ===\n");
     return 0;
 }

@@ -14,6 +14,7 @@
 #include "../src/qi_base3.h"
 #include "../src/qi_b3_plastic.h"
 #include "../src/qi_bpe.h"
+#include "../src/qi_c_vm.h"
 #include "../src/qi_cpu_sim.h"
 #include "../src/qi_formula.h"
 #include "../src/qi_gguf2tdb3.h"
@@ -112,9 +113,27 @@ int main(int argc, char **argv) {
                 "  %s teach     <vault.tdb3p> \"<padrao>\" \"<resposta ou [[CALC:...]]>\"\n"
                 "  %s ask-vault <vault.tdb3p> \"<pergunta>\"\n"
                 "  %s sim       <arm64|x86> \"<instrucoes ; ...>\"\n"
-                "  %s disasm    \"<bloco objdump ou assembly>\"\n",
-                argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0]);
+                "  %s disasm    \"<bloco objdump ou assembly>\"\n"
+                "  %s run-c     \"<codigo main.c>\"\n",
+                argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0]);
         return 1;
+    }
+
+    if (strcmp(argv[1], "run-c") == 0) {
+        qi_cvm_result_t res;
+        uint64_t t0 = now_ns();
+        int ok = qi_cvm_run(argv[2], &res);
+        uint64_t us = (now_ns() - t0) / 1000u;
+        if (ok) {
+            printf("%s", res.stdout_buf);
+            if (res.stdout_buf[0] && res.stdout_buf[strlen(res.stdout_buf) - 1u] != '\n') printf("\n");
+            printf("[QI C-VM · %llu us · %u passos · exit=%lld]\n",
+                   (unsigned long long)us, res.steps, (long long)res.exit_code);
+            return 0;
+        } else {
+            fprintf(stderr, "Erro C-VM: %s\n", res.error_msg);
+            return 1;
+        }
     }
 
     if (strcmp(argv[1], "sim") == 0) {

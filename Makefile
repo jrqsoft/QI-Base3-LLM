@@ -38,7 +38,10 @@ $(BUILD_DIR)/qi_gguf2tdb3.o: src/qi_gguf2tdb3.c src/qi_gguf2tdb3.h src/qi_base3.
 $(BUILD_DIR)/qi_cpu_sim.o: src/qi_cpu_sim.c src/qi_cpu_sim.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) -c src/qi_cpu_sim.c -o $@
 
-CORE_OBJS := $(BUILD_DIR)/qi_base3.o $(BUILD_DIR)/qi_math_eval.o $(BUILD_DIR)/qi_kb.o $(BUILD_DIR)/qi_formula.o $(BUILD_DIR)/qi_b3_plastic.o $(BUILD_DIR)/qi_bpe.o $(BUILD_DIR)/qi_gguf2tdb3.o $(BUILD_DIR)/qi_cpu_sim.o
+$(BUILD_DIR)/qi_c_vm.o: src/qi_c_vm.c src/qi_c_vm.h | $(BUILD_DIR)
+	$(CC) $(CFLAGS) -c src/qi_c_vm.c -o $@
+
+CORE_OBJS := $(BUILD_DIR)/qi_base3.o $(BUILD_DIR)/qi_math_eval.o $(BUILD_DIR)/qi_kb.o $(BUILD_DIR)/qi_formula.o $(BUILD_DIR)/qi_b3_plastic.o $(BUILD_DIR)/qi_bpe.o $(BUILD_DIR)/qi_gguf2tdb3.o $(BUILD_DIR)/qi_cpu_sim.o $(BUILD_DIR)/qi_c_vm.o
 
 $(BUILD_DIR)/qi-base3: $(CORE_OBJS) tools/qi_base3_cli.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CORE_OBJS) tools/qi_base3_cli.c -o $@ $(LDFLAGS)
@@ -56,7 +59,7 @@ bench: $(BUILD_DIR)/qi-base3
 
 android-arm64: | $(BUILD_DIR)
 	$(NDK_CC) -std=c11 -D_GNU_SOURCE -O3 -march=armv8.2-a+dotprod -fomit-frame-pointer \
-		-Wall -Wextra -Werror src/qi_base3.c src/qi_math_eval.c src/qi_kb.c src/qi_formula.c src/qi_b3_plastic.c src/qi_bpe.c src/qi_gguf2tdb3.c src/qi_cpu_sim.c tools/qi_base3_cli.c -o $(BUILD_DIR)/qi-base3-arm64 -lm
+		-Wall -Wextra -Werror src/qi_base3.c src/qi_math_eval.c src/qi_kb.c src/qi_formula.c src/qi_b3_plastic.c src/qi_bpe.c src/qi_gguf2tdb3.c src/qi_cpu_sim.c src/qi_c_vm.c tools/qi_base3_cli.c -o $(BUILD_DIR)/qi-base3-arm64 -lm
 
 audit-arm64: android-arm64
 	@echo "=== ARM64 Disassembly Audit: qi_b3_dot_block_leaf ==="
