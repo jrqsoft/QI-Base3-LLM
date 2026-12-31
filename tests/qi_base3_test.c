@@ -411,7 +411,12 @@ static int test_formula_quarantine(void) {
         return 1;
     }
 
-    /* Rectangle and Square area */
+    /* Rectangle, generic 2D "area quadrada", and Square area */
+    if (!qi_formula_try_solve("Calcula pra mim área quadrada 10m, 42.5m", ans, sizeof(ans)) ||
+        strstr(ans, "= 425 m²") == NULL) {
+        fprintf(stderr, "[FAIL] Area quadrada 10m x 42.5m failed: \"%s\"\n", ans);
+        return 1;
+    }
     if (!qi_formula_try_solve("Qual a area de um retangulo base 4m altura 3m?", ans, sizeof(ans)) ||
         strstr(ans, "= 12 m²") == NULL) {
         fprintf(stderr, "[FAIL] Rectangle area failed: \"%s\"\n", ans);

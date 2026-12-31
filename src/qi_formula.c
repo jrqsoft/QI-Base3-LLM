@@ -521,8 +521,9 @@ int qi_formula_try_solve(const char *prompt, char *out_answer, size_t out_cap) {
         }
     }
 
-    /* 1b. Rectangle area (A = base * altura) */
-    if (has_word(norm, "retangulo") && !has_word(norm, "triangulo") && has_word(norm, "area")) {
+    /* 1b. Rectangle / Land / Generic 2D area ("area quadrada 10m, 42.5m", "area retangulo", "metros quadrados") */
+    if (has_word(norm, "area") && !has_word(norm, "triangulo") &&
+        !has_word(norm, "circulo") && !has_word(norm, "circunferencia")) {
         const qi_var_t *b = find_var(vars, n_vars, "base");
         if (!b) b = find_var(vars, n_vars, "largura");
         if (!b) b = find_var(vars, n_vars, "comprimento");
@@ -537,7 +538,7 @@ int qi_formula_try_solve(const char *prompt, char *out_answer, size_t out_cap) {
         if (b && h && b != h) {
             char tmpl[320];
             snprintf(tmpl, sizeof(tmpl),
-                     "Área do retângulo (ALU C11): A = %s · %s = [[CALC: (%s) * (%s)]]",
+                     "Área (ALU C11): A = %s · %s = [[CALC: (%s) * (%s)]]",
                      b->raw_num, h->raw_num, b->raw_num, h->raw_num);
             if (resolve_with_unit(tmpl, detect_area_unit(norm), vars, n_vars, out_answer, out_cap)) {
                 return 1;
@@ -545,8 +546,8 @@ int qi_formula_try_solve(const char *prompt, char *out_answer, size_t out_cap) {
         }
     }
 
-    /* 1c. Square area (A = lado^2) */
-    if (has_word(norm, "quadrado") && has_word(norm, "area")) {
+    /* 1c. Square area (1 dimension: A = lado^2) */
+    if ((has_word(norm, "quadrado") || has_word(norm, "quadrada")) && has_word(norm, "area")) {
         const qi_var_t *l = find_var(vars, n_vars, "lado");
         if (!l) l = find_var(vars, n_vars, "base");
         if (!l) l = find_var(vars, n_vars, "altura");
