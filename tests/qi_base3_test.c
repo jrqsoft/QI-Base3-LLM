@@ -383,7 +383,21 @@ static int test_formula_quarantine(void) {
         return 1;
     }
 
-    printf("[PASS] Test 6 (Quarentena de Formulas [[CALC:...]] + ALU math.h: Pitagoras (3,4->5 & 6,8->10), Circulo, Ohm + trava div/0 OK!)\n");
+    /* 5 Resistors in parallel: 10k, 12k, 14k, 8k, 3.3k -> 1.4646 kOhm (1464.57 Ohm), ignoring "5 resistores" count! */
+    if (!qi_formula_try_solve("Calcula pra mim 5 resistores em paralelo 10k, 12k, 14k, 8k, 3.3k", ans, sizeof(ans)) ||
+        strstr(ans, "1464.57") == NULL || strstr(ans, "5 resistores") == NULL) {
+        fprintf(stderr, "[FAIL] 5-resistor parallel failed: \"%s\"\n", ans);
+        return 1;
+    }
+
+    /* Parallel 0-ohm short-circuit guard */
+    if (!qi_formula_try_solve("resistores em paralelo 10k, 0, 12k", ans, sizeof(ans)) ||
+        strstr(ans, "curto-circuito") == NULL) {
+        fprintf(stderr, "[FAIL] 0-ohm parallel guard failed: \"%s\"\n", ans);
+        return 1;
+    }
+
+    printf("[PASS] Test 6 (Quarentena de Formulas [[CALC:...]] + ALU math.h: Pitagoras, Circulo, Ohm + div/0, 5 Resistores paralelo -> 1464.57 Ohm OK!)\n");
     return 0;
 }
 

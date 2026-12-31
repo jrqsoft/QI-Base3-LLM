@@ -518,5 +518,146 @@ int qi_formula_try_solve(const char *prompt, char *out_answer, size_t out_cap) {
         }
     }
 
+    /* 6. N Resistors in parallel or series (supports SI suffixes k/M/m/u, 3k3, 4R7, ignores "5 resistores" count!) */
+    if ((has_word(norm, "resistor") || has_word(norm, "resistores") || has_word(norm, "resistencia") || has_word(norm, "resistencias")) &&
+        (has_word(norm, "paralelo") || has_word(norm, "serie"))) {
+        int is_parallel = has_word(norm, "paralelo");
+        double rvals[32];
+        size_t nr = 0;
+
+        const char *p = prompt;
+        while (*p && nr < 32u) {
+            if (isdigit((unsigned char)*p) && (p == prompt || !is_id_char(p[-1]))) {
+                char numbuf[48];
+                size_t nw = 0;
+                const char *q = p;
+                while (*q && (isdigit((unsigned char)*q) || *q == '.' || *q == ',') && nw + 1u < sizeof(numbuf)) {
+                    if (*q == ',') {
+                        if (isdigit((unsigned char)q[1])) numbuf[nw++] = '.';
+                        else break;
+                    } else if (*q == '.') {
+                        if (isdigit((unsigned char)q[1])) numbuf[nw++] = '.';
+                        else break;
+                    } else {
+                        numbuf[nw++] = *q;
+                    }
+                    q++;
+                }
+                numbuf[nw] = '\0';
+                double base_v = strtod(numbuf, NULL);
+                double mult = 1.0;
+                int has_si = 0;
+
+                /* Check SI suffix right after number (including electronic shorthand 3k3, 4R7, 1M2) */
+                char suf = *q;
+                if (suf == 'k' || suf == 'K') {
+                    mult = 1e3; has_si = 1; q++;
+                    if (isdigit((unsigned char)*q)) {
+                        double frac = 0.0, scale = 0.1;
+                        while (isdigit((unsigned char)*q)) { frac += (*q - '0') * scale; scale *= 0.1; q++; }
+                        base_v += frac;
+                    }
+                } else if (suf == 'M') {
+                    mult = 1e6; has_si = 1; q++;
+                    if (isdigit((unsigned char)*q)) {
+                        double frac = 0.0, scale = 0.1;
+                        while (isdigit((unsigned char)*q)) { frac += (*q - '0') * scale; scale *= 0.1; q++; }
+                        base_v += frac;
+                    }
+                } else if (suf == 'm' && !isalpha((unsigned char)q[1])) {
+                    mult = 1e-3; has_si = 1; q++;
+                } else if (suf == 'u' && !isalpha((unsigned char)q[1])) {
+                    mult = 1e-6; has_si = 1; q++;
+                } else if ((unsigned char)suf == 0xC2u && (unsigned char)q[1] == 0xB5u) {
+                    mult = 1e-6; has_si = 1; q += 2; /* UTF-8 µ */
+                } else if ((suf == 'r' || suf == 'R') && isdigit((unsigned char)q[1])) {
+                    mult = 1.0; has_si = 1; q++;
+                    double frac = 0.0, scale = 0.1;
+                    while (isdigit((unsigned char)*q)) { frac += (*q - '0') * scale; scale *= 0.1; q++; }
+                    base_v += frac;
+                }
+
+                /* Skip trailing "ohm"/"ohms"/"Ω" */
+                const char *after = q;
+                while (*after == ' ') after++;
+                char wnext[24];
+                size_t wl = 0;
+                while (after[wl] && isalpha((unsigned char)after[wl]) && wl + 1u < sizeof(wnext)) {
+                    wnext[wl] = (char)tolower((unsigned char)after[wl]);
+                    wl++;
+                }
+                wnext[wl] = '\0';
+
+                /* Ignore leading count word like "5 resistores em paralelo ..." */
+                int is_count_word = (!has_si &&
+                                     (strncmp(wnext, "resistor", 8) == 0 ||
+                                      strncmp(wnext, "resistenc", 9) == 0));
+                if (!is_count_word) {
+                    rvals[nr++] = base_v * mult;
+                }
+                p = q;
+                continue;
+            }
+            p++;
+        }
+
+        if (nr >= 2u) {
+            if (is_parallel) {
+                int has_zero = 0;
+                double inv_sum = 0.0;
+                for (size_t i = 0; i < nr; ++i) {
+                    if (rvals[i] < 0.0) {
+                        snprintf(out_answer, out_cap,
+                                 "Erro matemático: resistência negativa não é válida (proteção ALU C11).");
+                        return 1;
+                    }
+                    if (fabs(rvals[i]) < 1e-300) {
+                        has_zero = 1;
+                        break;
+                    }
+                    inv_sum += 1.0 / rvals[i];
+                }
+                if (has_zero) {
+                    snprintf(out_answer, out_cap,
+                             "Resistores em paralelo (%zu resistores · ALU C11): Req = 0 Ω (curto-circuito por resistor de 0 Ω).",
+                             nr);
+                    return 1;
+                }
+                double req = 1.0 / inv_sum;
+                if (req >= 1e6) {
+                    snprintf(out_answer, out_cap,
+                             "Resistores em paralelo (%zu resistores · ALU C11): Req = %.4f MΩ (%.2f Ω)",
+                             nr, req / 1e6, req);
+                } else if (req >= 1e3) {
+                    snprintf(out_answer, out_cap,
+                             "Resistores em paralelo (%zu resistores · ALU C11): Req = %.4f kΩ (%.2f Ω)",
+                             nr, req / 1e3, req);
+                } else {
+                    snprintf(out_answer, out_cap,
+                             "Resistores em paralelo (%zu resistores · ALU C11): Req = %.2f Ω",
+                             nr, req);
+                }
+                return 1;
+            } else {
+                double sum = 0.0;
+                for (size_t i = 0; i < nr; ++i) sum += rvals[i];
+                if (sum >= 1e6) {
+                    snprintf(out_answer, out_cap,
+                             "Resistores em série (%zu resistores · ALU C11): Req = %.4f MΩ (%.2f Ω)",
+                             nr, sum / 1e6, sum);
+                } else if (sum >= 1e3) {
+                    snprintf(out_answer, out_cap,
+                             "Resistores em série (%zu resistores · ALU C11): Req = %.4f kΩ (%.2f Ω)",
+                             nr, sum / 1e3, sum);
+                } else {
+                    snprintf(out_answer, out_cap,
+                             "Resistores em série (%zu resistores · ALU C11): Req = %.2f Ω",
+                             nr, sum);
+                }
+                return 1;
+            }
+        }
+    }
+
     return 0;
 }
