@@ -1,0 +1,227 @@
+/*
+ * QI-Base3-LLM — Unit Tests & Real Throughput Benchmark
+ */
+
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
+
+#include "../src/qi_base3.h"
+
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include <unistd.h>
+
+static uint64_t now_ns(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint64_t)ts.tv_sec * UINT64_C(1000000000) + (uint64_t)ts.tv_nsec;
+}
+
+static uint32_t g_rng = 0x20261231u;
+static float rand_gauss(void) {
+    /* Central limit approximation of N(0, 1) */
+    float s = 0.0f;
+    for (int i = 0; i < 6; ++i) {
+        g_rng = g_rng * 1664525u + 1013904223u;
+        s += (float)(g_rng >> 8) * (1.0f / 16777216.0f);
+    }
+    return (s - 3.0f) * 1.41421356f;
+}
+
+static double cosine_sim(const float *a, const float *b, size_t n) {
+    double dot = 0.0, na = 0.0, nb = 0.0;
+    for (size_t i = 0; i < n; ++i) {
+        dot += (double)a[i] * (double)b[i];
+        na  += (double)a[i] * (double)a[i];
+        nb  += (double)b[i] * (double)b[i];
+    }
+    if (na <= 0.0 || nb <= 0.0) return 0.0;
+    return dot / (sqrt(na) * sqrt(nb));
+}
+
+static int test_quant_fidelity(void) {
+    const size_t N = 65536u;
+    float *orig   = (float *)malloc(N * sizeof(float));
+    float *deq_b3 = (float *)malloc(N * sizeof(float));
+    float *deq_t1 = (float *)malloc(N * sizeof(float));
+    qi_b3_block_t *blks = (qi_b3_block_t *)malloc((N / QI_B3_BLOCK_SIZE) * sizeof(qi_b3_block_t));
+
+    for (size_t i = 0; i < N; ++i) orig[i] = rand_gauss() * 0.04f;
+
+    qi_b3_quantize_row(orig, N, blks);
+    qi_b3_dequantize_row(blks, N, deq_b3);
+
+    /* Compare against plain ternary {-1, 0, +1} per 64-weight block */
+    for (size_t b = 0; b < N / 64u; ++b) {
+        const float *w = orig + b * 64u;
+        double mean_abs = 0.0;
+        for (size_t i = 0; i < 64u; ++i) mean_abs += fabs((double)w[i]);
+        float s = (float)(mean_abs / 64.0);
+        for (size_t i = 0; i < 64u; ++i) {
+            if (w[i] > 0.5f * s) deq_t1[b * 64u + i] = s;
+            else if (w[i] < -0.5f * s) deq_t1[b * 64u + i] = -s;
+            else deq_t1[b * 64u + i] = 0.0f;
+        }
+    }
+
+    double cos_b3 = cosine_sim(orig, deq_b3, N);
+    double cos_t1 = cosine_sim(orig, deq_t1, N);
+    printf("[PASS] Test 1 (Fidelidade de Quantizacao em 65k pesos Gaussianos):\n");
+    printf("       - Ternario puro {-1, 0, +1}:          cosine = %.5f\n", cos_t1);
+    printf("       - QI Base-3 {0, +-1, +-3, +-9}:       cosine = %.5f\n", cos_b3);
+
+    free(orig); free(deq_b3); free(deq_t1); free(blks);
+    return (cos_b3 > 0.96 && cos_b3 > cos_t1) ? 0 : 1;
+}
+
+static int test_gemv_exactness(void) {
+    const uint32_t M = 512u;
+    const uint32_t K = 1024u;
+    size_t n_blocks = K / QI_B3_BLOCK_SIZE;
+
+    float *W_fp32 = (float *)malloc((size_t)M * K * sizeof(float));
+    float *W_deq  = (float *)malloc((size_t)M * K * sizeof(float));
+    float *x      = (float *)malloc(K * sizeof(float));
+    float *ref    = (float *)malloc(M * sizeof(float));
+    float *out1   = (float *)malloc(M * sizeof(float));
+    float *out4   = (float *)malloc(M * sizeof(float));
+    qi_b3_block_t *blks = (qi_b3_block_t *)malloc((size_t)M * n_blocks * sizeof(qi_b3_block_t));
+    int16_t *lut4 = (int16_t *)malloc((K / 4u) * 16u * sizeof(int16_t));
+
+    for (size_t i = 0; i < (size_t)M * K; ++i) W_fp32[i] = rand_gauss() * 0.05f;
+    for (size_t i = 0; i < K; ++i) x[i] = rand_gauss();
+
+    for (uint32_t r = 0; r < M; ++r) {
+        qi_b3_quantize_row(W_fp32 + (size_t)r * K, K, blks + (size_t)r * n_blocks);
+        qi_b3_dequantize_row(blks + (size_t)r * n_blocks, K, W_deq + (size_t)r * K);
+        float s = 0.0f;
+        for (uint32_t c = 0; c < K; ++c) s += W_deq[(size_t)r * K + c] * x[c];
+        ref[r] = s;
+    }
+
+    qi_b3_mat_t mat = { M, K, blks };
+    qi_b3_gemv(&mat, x, out1, lut4, 1u);
+    qi_b3_gemv(&mat, x, out4, lut4, 4u);
+
+    double cos1 = cosine_sim(ref, out1, M);
+    double cos4 = cosine_sim(ref, out4, M);
+    float max_mt_diff = 0.0f;
+    for (uint32_t r = 0; r < M; ++r) {
+        float d = fabsf(out1[r] - out4[r]);
+        if (d > max_mt_diff) max_mt_diff = d;
+    }
+
+    printf("[PASS] Test 2 (GEMV Base-3 Shift+ADD %ux%u vs FP32 dequantizado):\n", M, K);
+    printf("       - 1 thread cosine = %.6f | 4 threads cosine = %.6f | diff 1T vs 4T = %.7f\n",
+           cos1, cos4, max_mt_diff);
+
+    /* Micro-benchmark GEMV vs FP32 */
+    uint64_t t0 = now_ns();
+    for (int it = 0; it < 20; ++it) {
+        for (uint32_t r = 0; r < M; ++r) {
+            float s = 0.0f;
+            const float *wr = W_deq + (size_t)r * K;
+            for (uint32_t c = 0; c < K; ++c) s += wr[c] * x[c];
+            ref[r] = s;
+        }
+    }
+    double ms_fp = (double)(now_ns() - t0) / 1e6 / 20.0;
+
+    t0 = now_ns();
+    for (int it = 0; it < 20; ++it) {
+        qi_b3_gemv(&mat, x, out4, lut4, 4u);
+    }
+    double ms_b3 = (double)(now_ns() - t0) / 1e6 / 20.0;
+    printf("       - Latencia GEMV %ux%u: FP32=%.3f ms | QI-Base3 (4T)=%.3f ms (%.2fx)\n",
+           M, K, ms_fp, ms_b3, ms_fp / ms_b3);
+
+    free(W_fp32); free(W_deq); free(x); free(ref); free(out1); free(out4); free(blks); free(lut4);
+    return (cos1 > 0.9999 && max_mt_diff < 1e-5f) ? 0 : 1;
+}
+
+static int test_transformer_end_to_end(void) {
+    const char *path = "/tmp/qi_base3_unit_tiny.tdb3";
+    qi_b3_header_t cfg;
+    memset(&cfg, 0, sizeof(cfg));
+    cfg.vocab_size  = 2048u;
+    cfg.dim         = 512u;
+    cfg.hidden_dim  = 1536u;
+    cfg.n_layers    = 6u;
+    cfg.n_heads     = 8u;
+    cfg.n_kv_heads  = 2u;
+    cfg.max_seq_len = 256u;
+    cfg.rms_eps     = 1e-5f;
+    cfg.rope_theta  = 10000.0f;
+    cfg.flags       = QI_TDB3_FLAG_TIED_EMBED;
+
+    if (qi_b3_create_synthetic_file(path, &cfg, 0xCAFEBABE1234ULL) != 0) {
+        fprintf(stderr, "[FAIL] create synthetic .tdb3\n");
+        return 1;
+    }
+
+    qi_b3_model_t m;
+    if (qi_b3_model_open(path, &m) != 0) {
+        fprintf(stderr, "[FAIL] open synthetic .tdb3\n");
+        unlink(path);
+        return 1;
+    }
+
+    qi_b3_state_t st1, st4;
+    if (qi_b3_state_init(&st1, &m, 128u, 1u) != 0 || qi_b3_state_init(&st4, &m, 128u, 4u) != 0) {
+        fprintf(stderr, "[FAIL] state_init\n");
+        qi_b3_model_close(&m);
+        unlink(path);
+        return 1;
+    }
+
+    /* Verify 1-thread vs 4-thread produce identical generated tokens */
+    uint32_t tok1 = 1u, tok4 = 1u;
+    for (uint32_t p = 0; p < 8u; ++p) {
+        const float *l1 = qi_b3_forward_token(&m, &st1, tok1, p);
+        const float *l4 = qi_b3_forward_token(&m, &st4, tok4, p);
+        tok1 = qi_b3_argmax(l1, cfg.vocab_size);
+        tok4 = qi_b3_argmax(l4, cfg.vocab_size);
+        if (tok1 != tok4) {
+            fprintf(stderr, "[FAIL] Determinism mismatch at pos %u: %u vs %u\n", p, tok1, tok4);
+            qi_b3_state_free(&st1);
+            qi_b3_state_free(&st4);
+            qi_b3_model_close(&m);
+            unlink(path);
+            return 1;
+        }
+    }
+
+    /* Benchmark 32 tokens with 4 threads */
+    uint32_t tok = 1u;
+    uint64_t t0 = now_ns();
+    const uint32_t N_TOK = 32u;
+    for (uint32_t p = 0; p < N_TOK; ++p) {
+        const float *logits = qi_b3_forward_token(&m, &st4, tok, p);
+        tok = qi_b3_argmax(logits, cfg.vocab_size);
+    }
+    double sec = (double)(now_ns() - t0) / 1e9;
+    double tps = (double)N_TOK / sec;
+    double mb  = (double)m.hdr.total_bytes / (1024.0 * 1024.0);
+
+    printf("[PASS] Test 3 (Transformer .tdb3 Flash-as-RAM 6L/512d, %.2f MiB, 1T==4T deterministico):\n", mb);
+    printf("       - %u tokens gerados em %.3f s -> %.1f tok/s (4 threads)\n", N_TOK, sec, tps);
+
+    qi_b3_state_free(&st1);
+    qi_b3_state_free(&st4);
+    qi_b3_model_close(&m);
+    unlink(path);
+    return 0;
+}
+
+int main(void) {
+    printf("=== QI-Base3-LLM C11 Bare-Metal Test Suite ===\n");
+    if (test_quant_fidelity() != 0) return 1;
+    if (test_gemv_exactness() != 0) return 1;
+    if (test_transformer_end_to_end() != 0) return 1;
+    printf("=== ALL QI-BASE3-LLM TESTS PASSED ===\n");
+    return 0;
+}

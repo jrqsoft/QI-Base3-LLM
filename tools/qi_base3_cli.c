@@ -1,0 +1,175 @@
+/*
+ * QI-Base3-LLM — CLI Tool (create / bench / info)
+ *
+ * Usage:
+ *   qi-base3 create <out.tdb3> <tiny|125m|500m|1.5b>
+ *   qi-base3 bench  <model.tdb3> [n_tokens] [n_threads]
+ *   qi-base3 info   <model.tdb3>
+ */
+
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
+
+#include "../src/qi_base3.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+static uint64_t now_ns(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint64_t)ts.tv_sec * UINT64_C(1000000000) + (uint64_t)ts.tv_nsec;
+}
+
+static int fill_preset(const char *name, qi_b3_header_t *cfg) {
+    memset(cfg, 0, sizeof(*cfg));
+    cfg->rms_eps    = 1e-6f;
+    cfg->rope_theta = 1000000.0f;
+    cfg->flags      = QI_TDB3_FLAG_TIED_EMBED;
+
+    if (strcmp(name, "tiny") == 0) {
+        cfg->vocab_size  = 4096u;
+        cfg->dim         = 512u;
+        cfg->hidden_dim  = 1536u;
+        cfg->n_layers    = 6u;
+        cfg->n_heads     = 8u;
+        cfg->n_kv_heads  = 2u;
+        cfg->max_seq_len = 512u;
+        return 0;
+    }
+    if (strcmp(name, "125m") == 0) {
+        cfg->vocab_size  = 32000u;
+        cfg->dim         = 768u;
+        cfg->hidden_dim  = 2048u;
+        cfg->n_layers    = 12u;
+        cfg->n_heads     = 12u;
+        cfg->n_kv_heads  = 4u;
+        cfg->max_seq_len = 1024u;
+        return 0;
+    }
+    if (strcmp(name, "500m") == 0) {
+        /* Qwen 2.5 0.5B-class shape (dim=896, hdim=4864, 24L, 14H/2KV) */
+        cfg->vocab_size  = 32000u;
+        cfg->dim         = 896u;
+        cfg->hidden_dim  = 4864u;
+        cfg->n_layers    = 24u;
+        cfg->n_heads     = 14u;
+        cfg->n_kv_heads  = 2u;
+        cfg->max_seq_len = 2048u;
+        return 0;
+    }
+    if (strcmp(name, "1.5b") == 0) {
+        /* Qwen 2.5 1.5B-class shape (dim=1536, hdim=8960, 28L, 12H/2KV) */
+        cfg->vocab_size  = 32000u;
+        cfg->dim         = 1536u;
+        cfg->hidden_dim  = 8960u;
+        cfg->n_layers    = 28u;
+        cfg->n_heads     = 12u;
+        cfg->n_kv_heads  = 2u;
+        cfg->max_seq_len = 2048u;
+        return 0;
+    }
+    return -1;
+}
+
+static void print_info(const qi_b3_header_t *h) {
+    double mb = (double)h->total_bytes / (1024.0 * 1024.0);
+    printf("QI-Base3-LLM (.tdb3 v%u)\n", h->version);
+    printf("  Size on disk: %.2f MiB (%.0f bytes, 3.5 bits/weight Base-3 bitplanes)\n",
+           mb, (double)h->total_bytes);
+    printf("  Architecture: %u layers | dim=%u | hidden=%u | heads=%u (kv=%u) | vocab=%u | ctx=%u\n",
+           h->n_layers, h->dim, h->hidden_dim, h->n_heads, h->n_kv_heads, h->vocab_size, h->max_seq_len);
+}
+
+int main(int argc, char **argv) {
+    if (argc < 3) {
+        fprintf(stderr,
+                "Usage:\n"
+                "  %s create <out.tdb3> <tiny|125m|500m|1.5b>\n"
+                "  %s bench  <model.tdb3> [n_tokens] [n_threads]\n"
+                "  %s info   <model.tdb3>\n",
+                argv[0], argv[0], argv[0]);
+        return 1;
+    }
+
+    if (strcmp(argv[1], "create") == 0) {
+        if (argc < 4) {
+            fprintf(stderr, "Missing preset (tiny|125m|500m|1.5b)\n");
+            return 1;
+        }
+        qi_b3_header_t cfg;
+        if (fill_preset(argv[3], &cfg) != 0) {
+            fprintf(stderr, "Unknown preset: %s\n", argv[3]);
+            return 1;
+        }
+        printf("Creating %s (%s preset, %.2f MiB)...\n",
+               argv[2], argv[3], (double)qi_b3_calc_file_bytes(&cfg) / (1024.0 * 1024.0));
+        uint64_t t0 = now_ns();
+        int rc = qi_b3_create_synthetic_file(argv[2], &cfg, UINT64_C(0x5149423332303236));
+        if (rc != 0) {
+            fprintf(stderr, "Failed to create .tdb3 (rc=%d)\n", rc);
+            return 1;
+        }
+        printf("Done in %.2f s.\n", (double)(now_ns() - t0) / 1e9);
+        return 0;
+    }
+
+    if (strcmp(argv[1], "info") == 0) {
+        qi_b3_model_t m;
+        if (qi_b3_model_open(argv[2], &m) != 0) {
+            fprintf(stderr, "Cannot open %s\n", argv[2]);
+            return 1;
+        }
+        print_info(&m.hdr);
+        qi_b3_model_close(&m);
+        return 0;
+    }
+
+    if (strcmp(argv[1], "bench") == 0) {
+        uint32_t n_tokens  = (argc >= 4) ? (uint32_t)atoi(argv[3]) : 24u;
+        uint32_t n_threads = (argc >= 5) ? (uint32_t)atoi(argv[4]) : 4u;
+        if (n_tokens == 0u) n_tokens = 16u;
+        if (n_threads == 0u) n_threads = 1u;
+
+        qi_b3_model_t m;
+        if (qi_b3_model_open(argv[2], &m) != 0) {
+            fprintf(stderr, "Cannot open %s\n", argv[2]);
+            return 1;
+        }
+        print_info(&m.hdr);
+
+        qi_b3_state_t st;
+        if (qi_b3_state_init(&st, &m, n_tokens + 4u, n_threads) != 0) {
+            fprintf(stderr, "State allocation failed\n");
+            qi_b3_model_close(&m);
+            return 1;
+        }
+
+        /* Warmup 1 token */
+        (void)qi_b3_forward_token(&m, &st, 1u, 0u);
+
+        uint32_t tok = 1u;
+        uint64_t t0 = now_ns();
+        for (uint32_t p = 1u; p <= n_tokens; ++p) {
+            const float *logits = qi_b3_forward_token(&m, &st, tok, p);
+            tok = qi_b3_argmax(logits, m.hdr.vocab_size);
+        }
+        double sec = (double)(now_ns() - t0) / 1e9;
+        double tps = (double)n_tokens / sec;
+        double gb_s = ((double)m.hdr.total_bytes * (double)n_tokens) / (sec * 1e9);
+
+        printf("Benchmark (%u threads, %u tokens):\n", n_threads, n_tokens);
+        printf("  Speed:      %.2f tok/s (%.2f ms/tok)\n", tps, (sec * 1000.0) / (double)n_tokens);
+        printf("  Bandwidth:  %.2f GB/s effective Flash-as-RAM scan\n", gb_s);
+
+        qi_b3_state_free(&st);
+        qi_b3_model_close(&m);
+        return 0;
+    }
+
+    fprintf(stderr, "Unknown command: %s\n", argv[1]);
+    return 1;
+}
