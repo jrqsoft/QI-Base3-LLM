@@ -397,7 +397,51 @@ static int test_formula_quarantine(void) {
         return 1;
     }
 
-    printf("[PASS] Test 6 (Quarentena de Formulas [[CALC:...]] + ALU math.h: Pitagoras, Circulo, Ohm + div/0, 5 Resistores paralelo -> 1464.57 Ohm OK!)\n");
+    /* Exact user screenshot #3: P = V^2 / R with compact units 220v and 1.82ohms -> 26593.40659 W (26.59 kW) */
+    if (!qi_formula_try_solve("Calcula a potencia de uma carga 220v, com resistencia de 1.82ohms", ans, sizeof(ans)) ||
+        strstr(ans, "26593.4") == NULL || strstr(ans, "26.59 kW") == NULL) {
+        fprintf(stderr, "[FAIL] Power P=V^2/R (220v, 1.82ohms) failed: \"%s\"\n", ans);
+        return 1;
+    }
+
+    /* Exact user screenshot #2: Triangle area base 1m, altura 5m -> 2.5 m² (NOT 5 m²!) */
+    if (!qi_formula_try_solve("Calcula pra mim a area de um triangulo base 1m, altura 5m", ans, sizeof(ans)) ||
+        strstr(ans, "= 2.5 m²") == NULL) {
+        fprintf(stderr, "[FAIL] Triangle area (1m x 5m) failed: \"%s\"\n", ans);
+        return 1;
+    }
+
+    /* Rectangle and Square area */
+    if (!qi_formula_try_solve("Qual a area de um retangulo base 4m altura 3m?", ans, sizeof(ans)) ||
+        strstr(ans, "= 12 m²") == NULL) {
+        fprintf(stderr, "[FAIL] Rectangle area failed: \"%s\"\n", ans);
+        return 1;
+    }
+    if (!qi_formula_try_solve("Qual a area de um quadrado de lado 5cm?", ans, sizeof(ans)) ||
+        strstr(ans, "= 25 cm²") == NULL) {
+        fprintf(stderr, "[FAIL] Square area failed: \"%s\"\n", ans);
+        return 1;
+    }
+
+    /* Post-LLM ALU Auditor: catches Qwen's exact hallucination "P = 220² / 1.82\nP ≈ 4365 W" */
+    {
+        char audited[1024];
+        const char *bad_qwen = "P = V² / R\nP = 220² / 1.82\nP ≈ 4365 W";
+        int errs = qi_calc_audit_llm_output(bad_qwen, audited, sizeof(audited));
+        if (errs != 1 || strstr(audited, "26593.4") == NULL || strstr(audited, "4365") == NULL) {
+            fprintf(stderr, "[FAIL] Post-LLM auditor missed Qwen hallucination (errs=%d): \"%s\"\n", errs, audited);
+            return 1;
+        }
+        /* Good answer within rounding tolerance MUST NOT trigger false correction */
+        const char *good_qwen = "P = V² / R\nP = 220² / 1.82\nP ≈ 26593.4 W";
+        int errs_ok = qi_calc_audit_llm_output(good_qwen, audited, sizeof(audited));
+        if (errs_ok != 0 || strcmp(audited, good_qwen) != 0) {
+            fprintf(stderr, "[FAIL] Post-LLM auditor false positive on correct math (errs=%d): \"%s\"\n", errs_ok, audited);
+            return 1;
+        }
+    }
+
+    printf("[PASS] Test 6 (Quarentena de Formulas + Auditor ALU: Pitagoras, Triangulo 2.5m2, Potencia 220v/1.82ohm=26593.4W, 5 Resistores + Auditor pos-LLM OK!)\n");
     return 0;
 }
 

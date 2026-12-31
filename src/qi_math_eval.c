@@ -142,12 +142,13 @@ static void fold_utf8_math(const char *in, char *out, size_t cap) {
             }
             continue;
         }
-        /* UTF-8 superscripts ² (C2 B2), ³ (C2 B3), ° (C2 B0) */
+        /* UTF-8 superscripts ² (C2 B2), ³ (C2 B3), ° (C2 B0), middle dot · (C2 B7) */
         if (c == 0xC2u && in[i + 1]) {
             unsigned char b = (unsigned char)in[i + 1];
             i += 2;
             if (b == 0xB2u) { out[w++] = '^'; out[w++] = '2'; }
             else if (b == 0xB3u) { out[w++] = '^'; out[w++] = '3'; }
+            else if (b == 0xB7u) { out[w++] = ' '; out[w++] = '*'; out[w++] = ' '; }
             else if (b == 0xB0u) {
                 /* degree symbol: multiply by pi/180 via token "deg" */
                 if (w + 5u < cap) {
@@ -673,5 +674,30 @@ int qi_math_try_eval(const char *prompt, char *out_answer, size_t out_cap) {
         snprintf(fbuf, sizeof(fbuf), "%.10g", val.dval);
         snprintf(out_answer, out_cap, "%s", fbuf);
     }
+    return 1;
+}
+
+int qi_math_eval_double(const char *expr, double *out_val) {
+    if (!expr || !out_val) return 0;
+
+    char norm[1024];
+    normalize_pt_math(expr, norm, sizeof(norm));
+    if (norm[0] == '\0') return 0;
+
+    qi_parser_t p;
+    memset(&p, 0, sizeof(p));
+    p.s = norm;
+
+    qi_val_t val = parse_expr(&p);
+    skip_ws(&p);
+
+    if (p.err || p.div_by_zero || p.domain_err || *p.s != '\0' ||
+        (!p.has_op_or_func && !p.has_hex_or_bin)) {
+        return 0;
+    }
+
+    double dv = val.is_exact_int ? (double)val.ival : val.dval;
+    if (!isfinite(dv)) return 0;
+    *out_val = dv;
     return 1;
 }

@@ -58,6 +58,17 @@ int qi_calc_resolve_tags(const char *text_with_tags,
  */
 int qi_formula_try_solve(const char *prompt, char *out_answer, size_t out_cap);
 
+/*
+ * Post-LLM deterministic ALU auditor:
+ * Scans neural model output for inline or step-by-step arithmetic equations
+ * (e.g. "P = 220² / 1.82\nP ≈ 4365 W" or "A = (1 * 5) / 2 = 5"), evaluates
+ * each arithmetic expression in the C11 ALU, and appends a deterministic
+ * correction whenever the neural model's claimed result disagrees by > 1.5%.
+ *
+ * Returns number of arithmetic errors caught (>= 0). Always null-terminates `out`.
+ */
+int qi_calc_audit_llm_output(const char *llm_text, char *out, size_t out_cap);
+
 #ifdef __cplusplus
 }
 #endif

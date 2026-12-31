@@ -38,6 +38,12 @@ extern "C" {
  */
 int qi_math_try_eval(const char *prompt, char *out_answer, size_t out_cap);
 
+/*
+ * Evaluates a valid finite mathematical expression directly to an IEEE-754 double.
+ * Returns 1 on success (with *out_val populated), 0 if not a valid finite expression.
+ */
+int qi_math_eval_double(const char *expr, double *out_val);
+
 #ifdef __cplusplus
 }
 #endif
