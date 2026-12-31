@@ -12,6 +12,8 @@
 #endif
 
 #include "../src/qi_base3.h"
+#include "../src/qi_b3_plastic.h"
+#include "../src/qi_formula.h"
 #include "../src/qi_kb.h"
 #include "../src/qi_math_eval.h"
 
@@ -90,22 +92,87 @@ int main(int argc, char **argv) {
     if (argc < 3) {
         fprintf(stderr,
                 "Usage:\n"
-                "  %s create <out.tdb3> <tiny|125m|500m|1.5b>\n"
-                "  %s bench  <model.tdb3> [n_tokens] [n_threads]\n"
-                "  %s info   <model.tdb3>\n"
-                "  %s math   \"<expressao>\"\n"
-                "  %s ask    \"<pergunta>\" <manual1.json> [manual2.json ...]\n",
-                argv[0], argv[0], argv[0], argv[0], argv[0]);
+                "  %s create    <out.tdb3> <tiny|125m|500m|1.5b>\n"
+                "  %s bench     <model.tdb3> [n_tokens] [n_threads]\n"
+                "  %s info      <model.tdb3>\n"
+                "  %s math      \"<expressao>\"\n"
+                "  %s ask       \"<pergunta>\" [manual1.json ...]\n"
+                "  %s teach     <vault.tdb3p> \"<padrao>\" \"<resposta ou [[CALC:...]]>\"\n"
+                "  %s ask-vault <vault.tdb3p> \"<pergunta>\"\n",
+                argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0]);
         return 1;
+    }
+
+    if (strcmp(argv[1], "teach") == 0) {
+        if (argc < 5) {
+            fprintf(stderr, "Usage: %s teach <vault.tdb3p> \"<padrao>\" \"<resposta>\"\n", argv[0]);
+            return 1;
+        }
+        qi_b3p_db_t db;
+        if (qi_b3p_open(argv[2], &db) != 0) {
+            fprintf(stderr, "Cannot open .tdb3p vault: %s\n", argv[2]);
+            return 1;
+        }
+        if (qi_b3p_stage(&db, argv[3], argv[4], 0u) != 0 || qi_b3p_commit_certa(&db) != 0) {
+            fprintf(stderr, "Failed to stage/commit to .tdb3p vault.\n");
+            qi_b3p_close(&db);
+            return 1;
+        }
+        printf("✅ Gravado no Flash Base-3 (.tdb3p): %u neurônios | tail_off64=%llu\n",
+               db.hdr.record_count, (unsigned long long)db.hdr.tail_off64);
+        qi_b3p_close(&db);
+        return 0;
+    }
+
+    if (strcmp(argv[1], "ask-vault") == 0) {
+        if (argc < 4) {
+            fprintf(stderr, "Usage: %s ask-vault <vault.tdb3p> \"<pergunta>\"\n", argv[0]);
+            return 1;
+        }
+        const char *q = argv[3];
+        char ans[512];
+        uint64_t t0 = now_ns();
+        if (qi_math_try_eval(q, ans, sizeof(ans))) {
+            printf("🧮 Coprocessador C11 (%llu us): %s\n", (unsigned long long)((now_ns() - t0) / 1000u), ans);
+            return 0;
+        }
+        qi_b3p_db_t db;
+        if (qi_b3p_open(argv[2], &db) != 0) {
+            fprintf(stderr, "Cannot open .tdb3p vault: %s\n", argv[2]);
+            return 1;
+        }
+        qi_b3p_result_t res;
+        t0 = now_ns();
+        int hit = qi_b3p_query(&db, q, &res);
+        uint64_t us = (now_ns() - t0) / 1000u;
+        qi_b3p_close(&db);
+        if (hit) {
+            printf("⚡ Base-3 Flash-as-RAM (off64=0x%llX, %u saltos, sim=%.2f, calc=%d, %llu us): %s\n",
+                   (unsigned long long)res.jump_off64, res.hops, res.similarity,
+                   res.calc_executed, (unsigned long long)us, res.answer);
+            return 0;
+        }
+        if (qi_formula_try_solve(q, ans, sizeof(ans))) {
+            printf("📐 Quarentena Fórmulas C11 (%llu us): %s\n", (unsigned long long)((now_ns() - t0) / 1000u), ans);
+            return 0;
+        }
+        printf("🧪 MISS (%llu us): não achei no .tdb3p — você pode me ensinar com `teach`!\n",
+               (unsigned long long)us);
+        return 2;
     }
 
     if (strcmp(argv[1], "ask") == 0) {
         const char *q = argv[2];
-        char math_ans[256];
+        char math_ans[512];
         uint64_t tm0 = now_ns();
         if (qi_math_try_eval(q, math_ans, sizeof(math_ans))) {
             uint64_t us = (now_ns() - tm0) / 1000u;
             printf("🧮 Coprocessador C11 (%llu us): %s\n", (unsigned long long)us, math_ans);
+            return 0;
+        }
+        if (qi_formula_try_solve(q, math_ans, sizeof(math_ans))) {
+            uint64_t us = (now_ns() - tm0) / 1000u;
+            printf("📐 Quarentena Fórmulas C11 (%llu us): %s\n", (unsigned long long)us, math_ans);
             return 0;
         }
         qi_kb_t kb;
@@ -138,9 +205,10 @@ int main(int argc, char **argv) {
     }
 
     if (strcmp(argv[1], "math") == 0) {
-        char ans[256];
+        char ans[512];
         uint64_t t0 = now_ns();
         int ok = qi_math_try_eval(argv[2], ans, sizeof(ans));
+        if (!ok) ok = qi_formula_try_solve(argv[2], ans, sizeof(ans));
         uint64_t us = (now_ns() - t0) / 1000u;
         if (ok) {
             printf("🧮 Coprocessador C11 (%llu us): %s\n", (unsigned long long)us, ans);

@@ -341,6 +341,133 @@ static int test_x86_vs_arm64_anti_mixup(void) {
     return 0;
 }
 
+#include "../src/qi_formula.h"
+#include "../src/qi_b3_plastic.h"
+
+static int test_formula_quarantine(void) {
+    char ans[512];
+
+    /* Exact user example: right triangle with altura x = 3 and largura y = 4 -> h = 5 */
+    const char *q_tri =
+        "Em um triangulo retangulo, eu tenho uma altura de x igual a 3 e eu tenho a largura de y igual a 4, eu queria que voce me calculasse o h";
+    if (!qi_formula_try_solve(q_tri, ans, sizeof(ans)) || strstr(ans, "= 5") == NULL) {
+        fprintf(stderr, "[FAIL] Triangle formula failed: \"%s\"\n", ans);
+        return 1;
+    }
+
+    /* Generalized right triangle with different numbers: 6 and 8 -> 10 */
+    if (!qi_formula_try_solve("Qual a hipotenusa de um triangulo retangulo com altura 6 e largura 8?", ans, sizeof(ans)) ||
+        strstr(ans, "= 10") == NULL) {
+        fprintf(stderr, "[FAIL] Triangle 6,8 failed: \"%s\"\n", ans);
+        return 1;
+    }
+
+    /* Circle circumference with radius 5 -> 31.41592654 */
+    if (!qi_formula_try_solve("Qual a circunferencia de um circulo com raio 5?", ans, sizeof(ans)) ||
+        strstr(ans, "31.4159") == NULL) {
+        fprintf(stderr, "[FAIL] Circle formula failed: \"%s\"\n", ans);
+        return 1;
+    }
+
+    /* Ohm's Law with division-by-zero protection! (R = 0 ohms -> ALU blocks div/0) */
+    if (!qi_formula_try_solve("Qual a corrente em um resistor de 0 ohms com tensao de 5 volts?", ans, sizeof(ans)) ||
+        strstr(ans, "divisão por zero") == NULL) {
+        fprintf(stderr, "[FAIL] Ohm div-by-zero guard failed: \"%s\"\n", ans);
+        return 1;
+    }
+
+    /* Ohm's Law valid: 5V / 250 ohms = 0.02 A */
+    if (!qi_formula_try_solve("Qual a corrente em um resistor de 250 ohms com tensao de 5 volts?", ans, sizeof(ans)) ||
+        strstr(ans, "0.02") == NULL) {
+        fprintf(stderr, "[FAIL] Ohm valid failed: \"%s\"\n", ans);
+        return 1;
+    }
+
+    printf("[PASS] Test 6 (Quarentena de Formulas [[CALC:...]] + ALU math.h: Pitagoras (3,4->5 & 6,8->10), Circulo, Ohm + trava div/0 OK!)\n");
+    return 0;
+}
+
+static int test_plastic_flash_db(void) {
+    const char *db_path = "/tmp/qi_test_plastic.tdb3p";
+    unlink(db_path);
+    unlink("/tmp/qi_test_plastic.tdb3p.stage");
+
+    qi_b3p_db_t db;
+    if (qi_b3p_open(db_path, &db) != 0) {
+        fprintf(stderr, "[FAIL] qi_b3p_open\n");
+        return 1;
+    }
+
+    /* 1. Teach a poisoned lesson in Quarantine and reject it (ERRADO -> rollback!) */
+    if (qi_b3p_stage(&db, "formula secreta de teste", "RESPOSTA ERRADA QUE NAO PODE VAZAR", QI_B3P_DOM_GENERAL) != 0 ||
+        qi_b3p_rollback_errada(&db) != 0 ||
+        db.hdr.record_count != 0u) {
+        fprintf(stderr, "[FAIL] Quarantine ERRADO rollback failed\n");
+        qi_b3p_close(&db);
+        unlink(db_path);
+        return 1;
+    }
+
+    /* 2. Teach a custom symbolic formula and approve CERTO (committed to Flash .tdb3p!) */
+    if (qi_b3p_stage(&db,
+                     "perimetro de um retangulo com largura a e altura b",
+                     "Perimetro do retangulo = [[CALC: 2 * (a + b)]].",
+                     QI_B3P_DOM_FORMULA) != 0 ||
+        qi_b3p_commit_certa(&db) != 0) {
+        fprintf(stderr, "[FAIL] Commit formula CERTO failed\n");
+        qi_b3p_close(&db);
+        unlink(db_path);
+        return 1;
+    }
+
+    /* 3. Teach an ARM64 lesson and an x86_64 lesson (zero forgetting + zero domain mixup) */
+    if (qi_b3p_stage(&db, "registrador de retorno no arm64", "No ARM64 o retorno volta em X0.", QI_B3P_DOM_ARM64) != 0 ||
+        qi_b3p_commit_certa(&db) != 0 ||
+        qi_b3p_stage(&db, "registrador de retorno no x86_64", "No x86_64 o retorno volta em RAX.", QI_B3P_DOM_X86) != 0 ||
+        qi_b3p_commit_certa(&db) != 0) {
+        fprintf(stderr, "[FAIL] Commit ARM64/x86_64 failed\n");
+        qi_b3p_close(&db);
+        unlink(db_path);
+        return 1;
+    }
+
+    /* Close and reopen from Flash to prove 100% persistence (zero RAM dependency!) */
+    qi_b3p_close(&db);
+    if (qi_b3p_open(db_path, &db) != 0 || db.hdr.record_count != 3u) {
+        fprintf(stderr, "[FAIL] Reopen .tdb3p failed (count=%u)\n", db.hdr.record_count);
+        unlink(db_path);
+        return 1;
+    }
+
+    /* Query generalized custom formula with brand-new unseen values a=15, b=5 -> 40! */
+    qi_b3p_result_t r1;
+    if (!qi_b3p_query(&db, "qual o perimetro de um retangulo com largura a igual a 15 e altura b igual a 5?", &r1) ||
+        r1.calc_executed != 1 || strstr(r1.answer, "40") == NULL) {
+        fprintf(stderr, "[FAIL] Generalized Base-3 formula failed: matched=%d sim=%.2f ans=\"%s\"\n",
+                r1.matched, r1.similarity, r1.answer);
+        qi_b3p_close(&db);
+        unlink(db_path);
+        return 1;
+    }
+
+    /* Query ARM64 vs x86_64 from Flash via 3-register 64-bit jumps (zero mixup, zero forgetting!) */
+    qi_b3p_result_t r_arm, r_x86;
+    if (!qi_b3p_query(&db, "qual registrador de retorno no arm64?", &r_arm) || strstr(r_arm.answer, "X0") == NULL ||
+        !qi_b3p_query(&db, "qual registrador de retorno no x86_64?", &r_x86) || strstr(r_x86.answer, "RAX") == NULL) {
+        fprintf(stderr, "[FAIL] Flash ARM64/x86_64 recall failed: arm=\"%s\" x86=\"%s\"\n", r_arm.answer, r_x86.answer);
+        qi_b3p_close(&db);
+        unlink(db_path);
+        return 1;
+    }
+
+    printf("[PASS] Test 7 (Banco Neural Plastico Base-3 .tdb3p no Flash: 3-reg 64-bit jumps, Quarentena CERTO/ERRADO, generalizacao a=15,b=5->40 [sim=%.2f, %u saltos] + ARM64/x86 0%% esquecimento OK!)\n",
+           r1.similarity, r1.hops);
+
+    qi_b3p_close(&db);
+    unlink(db_path);
+    return 0;
+}
+
 int main(void) {
     printf("=== QI-Base3-LLM C11 Bare-Metal Test Suite ===\n");
     if (test_quant_fidelity() != 0) return 1;
@@ -348,6 +475,8 @@ int main(void) {
     if (test_transformer_end_to_end() != 0) return 1;
     if (test_math_coprocessor() != 0) return 1;
     if (test_x86_vs_arm64_anti_mixup() != 0) return 1;
+    if (test_formula_quarantine() != 0) return 1;
+    if (test_plastic_flash_db() != 0) return 1;
     printf("=== ALL QI-BASE3-LLM TESTS PASSED ===\n");
     return 0;
 }
