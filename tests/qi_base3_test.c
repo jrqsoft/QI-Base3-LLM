@@ -526,6 +526,91 @@ static int test_plastic_flash_db(void) {
     return 0;
 }
 
+#include "../src/qi_cpu_sim.h"
+
+static int test_cpu_register_cycle_table(void) {
+    /* 1. ARM64 concrete cycle-by-cycle register table + NZCV flags + sandbox RAM */
+    qi_cpu_sim_t arm;
+    qi_sim_init(&arm, QI_CPU_ARCH_ARM64);
+    const char *arm_prog =
+        "MOV X1, #7\n"
+        "ADD X0, X1, X1, LSL #1\n"
+        "BIC X2, X0, #1\n"
+        "STR X0, [SP, #-16]\n"
+        "LDR X3, [SP, #-16]\n"
+        "SUBS X4, X0, #21\n"
+        "RET\n";
+    int n_arm = qi_sim_run(&arm, arm_prog);
+    if (n_arm != 7 || arm.total_cycles != 7u) {
+        fprintf(stderr, "[FAIL] ARM64 cycle count=%u (expected 7)\n", arm.total_cycles);
+        return 1;
+    }
+    /* Verify per-cycle register snapshots inside the in-memory table! */
+    if (arm.table[0].regs_after[1] != 7ULL ||           /* C1: X1 = 7 */
+        arm.table[1].regs_after[0] != 21ULL ||          /* C2: X0 = 7 + (7<<1) = 21 */
+        arm.table[2].regs_after[2] != 20ULL ||          /* C3: X2 = 21 & ~1 = 20 */
+        arm.table[4].regs_after[3] != 21ULL ||          /* C5: X3 = RAM[SP-16] = 21 */
+        arm.table[5].regs_after[4] != 0ULL ||           /* C6: X4 = 21 - 21 = 0 */
+        (arm.table[5].flags_after & QI_ARM64_FLAG_Z) == 0ULL ||
+        arm.mul_count != 0u) {
+        fprintf(stderr, "[FAIL] ARM64 register cycle table mismatch (X0=%llu X2=%llu X3=%llu)\n",
+                (unsigned long long)arm.regs[0],
+                (unsigned long long)arm.regs[2],
+                (unsigned long long)arm.regs[3]);
+        return 1;
+    }
+
+    /* 2. x86_64 concrete cycle-by-cycle table + LEA preserving RFLAGS + ANDN + PUSH/POP */
+    qi_cpu_sim_t x86;
+    qi_sim_init(&x86, QI_CPU_ARCH_X86_64);
+    const char *x86_prog =
+        "MOV RDI, 7\n"
+        "CMP RDI, 7\n"
+        "LEA RAX, [RDI + RDI*2]\n"
+        "MOV RSI, 1\n"
+        "ANDN RCX, RSI, RAX\n"
+        "PUSH RAX\n"
+        "POP RDX\n"
+        "RET\n";
+    int n_x86 = qi_sim_run(&x86, x86_prog);
+    if (n_x86 != 8 || x86.total_cycles != 8u ||
+        x86.table[2].regs_after[0] != 21ULL ||          /* C3: RAX = 3 * 7 = 21 */
+        (x86.table[2].flags_after & QI_X86_FLAG_ZF) == 0ULL || /* LEA MUST preserve ZF from CMP! */
+        x86.table[4].regs_after[1] != 20ULL ||          /* C5: RCX = ~1 & 21 = 20 */
+        x86.table[6].regs_after[2] != 21ULL ||          /* C7: RDX = POP(21) */
+        x86.regs[4] != QI_SIM_INIT_SP ||                /* RSP balanced after PUSH/POP */
+        x86.mul_count != 0u) {
+        fprintf(stderr, "[FAIL] x86_64 register cycle table mismatch (RAX=%llu RCX=%llu RDX=%llu)\n",
+                (unsigned long long)x86.regs[0],
+                (unsigned long long)x86.regs[1],
+                (unsigned long long)x86.regs[2]);
+        return 1;
+    }
+
+    /* 3. Reverse Disassembly Test: feed the REAL ARM64 llvm-objdump epilogue of qi_b3_dot_block_leaf! */
+    const char *real_objdump =
+        "000000000000e4a4 <qi_b3_dot_block_leaf_epilogue>:\n"
+        "    e4a4: 93407d49     sxtw    x9, w10\n"
+        "    e4a8: 93407d0c     sxtw    x12, w8\n"
+        "    e4ac: 8b2ac529     add     x9, x9, w10, sxtw #1\n"
+        "    e4b0: 8b28cd88     add     x8, x12, w8, sxtw #3\n"
+        "    e4b4: 8b2bc129     add     x9, x9, w11, sxtw\n"
+        "    e4b8: 8b080120     add     x0, x9, x8\n"
+        "    e4bc: d65f03c0     ret\n";
+    char report[2048];
+    qi_sim_explain_disasm(real_objdump, report, sizeof(report));
+    if (strstr(report, "ARM64") == NULL ||
+        strstr(report, "MUL=0") == NULL ||
+        strstr(report, "3 * X10") == NULL ||
+        strstr(report, "9 * X8") == NULL) {
+        fprintf(stderr, "[FAIL] Reverse disassembly failed:\n%s\n", report);
+        return 1;
+    }
+
+    printf("[PASS] Test 8 (Simulador Dual ARM64 + x86_64 com Tabela de Registradores por Ciclo + Volta de Disassembly real: 3*X10 + X11 + 9*X8, 0 MUL OK!)\n");
+    return 0;
+}
+
 int main(void) {
     printf("=== QI-Base3-LLM C11 Bare-Metal Test Suite ===\n");
     if (test_quant_fidelity() != 0) return 1;
@@ -535,6 +620,7 @@ int main(void) {
     if (test_x86_vs_arm64_anti_mixup() != 0) return 1;
     if (test_formula_quarantine() != 0) return 1;
     if (test_plastic_flash_db() != 0) return 1;
+    if (test_cpu_register_cycle_table() != 0) return 1;
     printf("=== ALL QI-BASE3-LLM TESTS PASSED ===\n");
     return 0;
 }

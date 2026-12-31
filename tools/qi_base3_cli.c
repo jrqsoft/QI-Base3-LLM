@@ -14,6 +14,7 @@
 #include "../src/qi_base3.h"
 #include "../src/qi_b3_plastic.h"
 #include "../src/qi_bpe.h"
+#include "../src/qi_cpu_sim.h"
 #include "../src/qi_formula.h"
 #include "../src/qi_gguf2tdb3.h"
 #include "../src/qi_kb.h"
@@ -109,9 +110,34 @@ int main(int argc, char **argv) {
                 "  %s math      \"<expressao>\"\n"
                 "  %s ask       \"<pergunta>\" [manual1.json ...]\n"
                 "  %s teach     <vault.tdb3p> \"<padrao>\" \"<resposta ou [[CALC:...]]>\"\n"
-                "  %s ask-vault <vault.tdb3p> \"<pergunta>\"\n",
-                argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0]);
+                "  %s ask-vault <vault.tdb3p> \"<pergunta>\"\n"
+                "  %s sim       <arm64|x86> \"<instrucoes ; ...>\"\n"
+                "  %s disasm    \"<bloco objdump ou assembly>\"\n",
+                argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0], argv[0]);
         return 1;
+    }
+
+    if (strcmp(argv[1], "sim") == 0) {
+        if (argc < 4) {
+            fprintf(stderr, "Usage: %s sim <arm64|x86> \"<instrucoes>\"\n", argv[0]);
+            return 1;
+        }
+        qi_cpu_arch_t arch = (strcmp(argv[2], "x86") == 0 || strcmp(argv[2], "x86_64") == 0)
+                             ? QI_CPU_ARCH_X86_64 : QI_CPU_ARCH_ARM64;
+        qi_cpu_sim_t sim;
+        qi_sim_init(&sim, arch);
+        qi_sim_run(&sim, argv[3]);
+        char out[8192];
+        qi_sim_format_table(&sim, out, sizeof(out));
+        printf("%s", out);
+        return 0;
+    }
+
+    if (strcmp(argv[1], "disasm") == 0) {
+        char out[8192];
+        qi_sim_explain_disasm(argv[2], out, sizeof(out));
+        printf("%s", out);
+        return 0;
     }
 
     if (strcmp(argv[1], "convert") == 0) {
