@@ -271,6 +271,18 @@ static void normalize_pt_math(const char *prompt, char *out, size_t cap) {
     replace_phrase(out, cap, "graus", " deg ", 1);
     replace_phrase(out, cap, "grau", " deg ", 1);
 
+    /* Spoken PT-BR small numbers (safe: non-math sentences still fail strict full-string parser) */
+    replace_phrase(out, cap, "zero", "0", 1);
+    replace_phrase(out, cap, "dois", "2", 1);
+    replace_phrase(out, cap, "tres", "3", 1);
+    replace_phrase(out, cap, "quatro", "4", 1);
+    replace_phrase(out, cap, "cinco", "5", 1);
+    replace_phrase(out, cap, "seis", "6", 1);
+    replace_phrase(out, cap, "sete", "7", 1);
+    replace_phrase(out, cap, "oito", "8", 1);
+    replace_phrase(out, cap, "nove", "9", 1);
+    replace_phrase(out, cap, "dez", "10", 1);
+
     /* Convert standalone 'x' or digit-adjacent 'x' (NOT '0x' hex!) into '*' */
     char tmp[1024];
     size_t w = 0;
@@ -305,6 +317,8 @@ static void normalize_pt_math(const char *prompt, char *out, size_t cap) {
 typedef struct {
     const char *s;
     int         err;
+    int         div_by_zero;
+    int         domain_err;
     int         has_op_or_func;
     int         has_hex_or_bin;
     int         depth;
@@ -445,17 +459,17 @@ static qi_val_t parse_primary(qi_parser_t *p) {
         double v = arg.dval;
         double out_d = 0.0;
         switch (fn) {
-            case FN_SQRT:  if (v < 0.0) { p->err = 1; } else out_d = sqrt(v); break;
+            case FN_SQRT:  if (v < 0.0) { p->domain_err = 1; p->err = 1; } else out_d = sqrt(v); break;
             case FN_CBRT:  out_d = cbrt(v); break;
             case FN_SIN:   out_d = sin(v); break;
             case FN_COS:   out_d = cos(v); break;
             case FN_TAN:   out_d = tan(v); break;
-            case FN_ASIN:  if (v < -1.0 || v > 1.0) p->err = 1; else out_d = asin(v); break;
-            case FN_ACOS:  if (v < -1.0 || v > 1.0) p->err = 1; else out_d = acos(v); break;
+            case FN_ASIN:  if (v < -1.0 || v > 1.0) { p->domain_err = 1; p->err = 1; } else out_d = asin(v); break;
+            case FN_ACOS:  if (v < -1.0 || v > 1.0) { p->domain_err = 1; p->err = 1; } else out_d = acos(v); break;
             case FN_ATAN:  out_d = atan(v); break;
-            case FN_LOG10: if (v <= 0.0) p->err = 1; else out_d = log10(v); break;
-            case FN_LOG2:  if (v <= 0.0) p->err = 1; else out_d = log2(v); break;
-            case FN_LN:    if (v <= 0.0) p->err = 1; else out_d = log(v); break;
+            case FN_LOG10: if (v <= 0.0) { p->domain_err = 1; p->err = 1; } else out_d = log10(v); break;
+            case FN_LOG2:  if (v <= 0.0) { p->domain_err = 1; p->err = 1; } else out_d = log2(v); break;
+            case FN_LN:    if (v <= 0.0) { p->domain_err = 1; p->err = 1; } else out_d = log(v); break;
             case FN_EXP:   out_d = exp(v); break;
             case FN_ABS:   out_d = fabs(v); break;
             default: p->err = 1; break;
@@ -477,6 +491,11 @@ static qi_val_t parse_power(qi_parser_t *p) {
         p->has_op_or_func = 1;
         qi_val_t exp = parse_unary(p);
         if (p->err) return make_dbl(0.0);
+        if (((base.is_exact_int && base.ival == 0) || fabs(base.dval) < 1e-300) && exp.dval < 0.0) {
+            p->div_by_zero = 1;
+            p->err = 1;
+            return make_dbl(0.0);
+        }
         if (base.is_exact_int && exp.is_exact_int && exp.ival >= 0 && exp.ival <= 120) {
             __int128 exact = 0;
             if (int128_pow(base.ival, (long long)exp.ival, &exact)) {
@@ -527,7 +546,11 @@ static qi_val_t parse_term(qi_parser_t *p) {
                     left = make_dbl(left.dval * right.dval);
                 }
             } else if (op == '/') {
-                if (fabs(right.dval) < 1e-300) { p->err = 1; break; }
+                if ((right.is_exact_int && right.ival == 0) || fabs(right.dval) < 1e-300) {
+                    p->div_by_zero = 1;
+                    p->err = 1;
+                    break;
+                }
                 if (left.is_exact_int && right.is_exact_int && right.ival != 0 &&
                     (left.ival % right.ival) == 0) {
                     left = make_int(left.ival / right.ival);
@@ -535,7 +558,11 @@ static qi_val_t parse_term(qi_parser_t *p) {
                     left = make_dbl(left.dval / right.dval);
                 }
             } else { /* % */
-                if (fabs(right.dval) < 1e-300) { p->err = 1; break; }
+                if ((right.is_exact_int && right.ival == 0) || fabs(right.dval) < 1e-300) {
+                    p->div_by_zero = 1;
+                    p->err = 1;
+                    break;
+                }
                 if (left.is_exact_int && right.is_exact_int && right.ival != 0) {
                     left = make_int(left.ival % right.ival);
                 } else {
@@ -573,6 +600,19 @@ static qi_val_t parse_expr(qi_parser_t *p) {
     return left;
 }
 
+static int tail_is_math_only(const char *s) {
+    while (*s) {
+        unsigned char c = (unsigned char)*s++;
+        if (isspace(c) || isdigit(c) ||
+            c == '+' || c == '-' || c == '*' || c == '/' ||
+            c == '%' || c == '^' || c == '(' || c == ')' || c == '.') {
+            continue;
+        }
+        return 0;
+    }
+    return 1;
+}
+
 int qi_math_try_eval(const char *prompt, char *out_answer, size_t out_cap) {
     if (!prompt || !out_answer || out_cap < 32u) return 0;
 
@@ -586,6 +626,18 @@ int qi_math_try_eval(const char *prompt, char *out_answer, size_t out_cap) {
 
     qi_val_t val = parse_expr(&p);
     skip_ws(&p);
+
+    /* Explicit ALU protection: division/modulo by zero or real-domain violation */
+    if (p.div_by_zero && tail_is_math_only(p.s)) {
+        snprintf(out_answer, out_cap,
+                 "Erro matemático: divisão por zero não é permitida (proteção ALU C11).");
+        return 1;
+    }
+    if (p.domain_err && tail_is_math_only(p.s)) {
+        snprintf(out_answer, out_cap,
+                 "Erro matemático: valor fora do domínio real (proteção ALU C11).");
+        return 1;
+    }
 
     /* Must consume ENTIRE string cleanly AND actually contain an operation, function, constant or hex/bin */
     if (p.err || *p.s != '\0' || (!p.has_op_or_func && !p.has_hex_or_bin)) {
@@ -605,7 +657,9 @@ int qi_math_try_eval(const char *prompt, char *out_answer, size_t out_cap) {
     }
 
     if (!isfinite(val.dval)) {
-        return 0;
+        snprintf(out_answer, out_cap,
+                 "Erro matemático: resultado fora do limite numérico (overflow/indefinido).");
+        return 1;
     }
 
     /* Check if double is effectively an exact integer (e.g. sqrt(144) = 12, sin(30 deg) = 0.5) */
