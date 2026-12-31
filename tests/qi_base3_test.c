@@ -269,12 +269,85 @@ static int test_math_coprocessor(void) {
     return 0;
 }
 
+#include "../src/qi_kb.h"
+
+static int test_x86_vs_arm64_anti_mixup(void) {
+    qi_kb_t kb;
+    qi_kb_init(&kb);
+    int n_arm = qi_kb_load_json(&kb, "manuals/arm64-cortex.json");
+    int n_x86 = qi_kb_load_json(&kb, "manuals/x86-64-baremetal.json");
+    if (n_arm <= 0 || n_x86 <= 0) {
+        fprintf(stderr, "[FAIL] Could not load manuals (arm=%d, x86=%d)\n", n_arm, n_x86);
+        qi_kb_free(&kb);
+        return 1;
+    }
+
+    struct {
+        const char *q;
+        uint32_t    expect_dom;
+        const char *must_contain;
+        const char *must_not_be_area;
+    } cases[] = {
+        { "quais registradores sao caller saved no arm64?",   QI_DOM_ARM64, "X0 a X15",      "x86_64" },
+        { "quais registradores sao caller saved no x86_64?",  QI_DOM_X86,   "RAX, RCX",      "ARM64"  },
+        { "quais registradores callee saved no x86?",         QI_DOM_X86,   "RBX, RBP",      "ARM64"  },
+        { "quais registradores callee saved no arm?",         QI_DOM_ARM64, "X19 a X28",     "x86_64" },
+        { "como multiplicar por 3 ou 9 sem mul no arm64",     QI_DOM_ARM64, "LSL #1",        "x86_64" },
+        { "como multiplicar por 3 ou 9 sem mul no x86",       QI_DOM_X86,   "LEA",           "ARM64"  },
+        { "quantos registradores de uso geral tem o x86",     QI_DOM_X86,   "16 registradores", "ARM64" },
+        { "quantos registradores de uso geral tem o arm64",   QI_DOM_ARM64, "31 registradores", "x86_64" },
+        { "argumentos de funcao no x86_64",                   QI_DOM_X86,   "RDI, RSI",      "ARM64"  },
+        { "argumentos de funcao no arm64",                    QI_DOM_ARM64, "X0 a X7",       "x86_64" },
+        { "para que serve yield",                             QI_DOM_ARM64, "YIELD",         "x86_64" },
+        { "para que serve pause",                             QI_DOM_X86,   "PAUSE",         "ARM64"  },
+        { "o que faz bic",                                    QI_DOM_ARM64, "BIC",           "x86_64" },
+        { "o que faz andn",                                   QI_DOM_X86,   "ANDN",          "ARM64"  },
+        { "diferenca entre dmb dsb e isb",                    QI_DOM_ARM64, "DMB",           "x86_64" },
+        { "diferenca entre lfence sfence e mfence",           QI_DOM_X86,   "LFENCE",        "ARM64"  },
+    };
+
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        qi_kb_hit_t hits[2];
+        size_t nh = qi_kb_query(&kb, cases[i].q, hits, 2u);
+        if (nh == 0 || !hits[0].entry) {
+            fprintf(stderr, "[FAIL] KB missed: \"%s\"\n", cases[i].q);
+            qi_kb_free(&kb);
+            return 1;
+        }
+        if ((hits[0].domain_mask & cases[i].expect_dom) == 0u ||
+            strstr(hits[0].entry->resposta, cases[i].must_contain) == NULL ||
+            (hits[0].entry->area && strstr(hits[0].entry->area, cases[i].must_not_be_area) != NULL)) {
+            fprintf(stderr, "[FAIL] MIXUP on \"%s\": got [%s] %s\n",
+                    cases[i].q, hits[0].entry->area, hits[0].entry->resposta);
+            qi_kb_free(&kb);
+            return 1;
+        }
+    }
+
+    /* Cross-architecture comparison query MUST return BOTH ARM64 and x86_64 side by side! */
+    qi_kb_hit_t cmp_hits[2];
+    size_t n_cmp = qi_kb_query(&kb, "comparar caller saved no arm64 e no x86_64", cmp_hits, 2u);
+    if (n_cmp != 2u ||
+        (cmp_hits[0].domain_mask & QI_DOM_ARM64) == 0u ||
+        (cmp_hits[1].domain_mask & QI_DOM_X86) == 0u) {
+        fprintf(stderr, "[FAIL] Comparison query did not return both domains (n=%zu)\n", n_cmp);
+        qi_kb_free(&kb);
+        return 1;
+    }
+
+    printf("[PASS] Test 5 (Anti-Embolo ARM64 [%d] + x86_64 [%d] juntos: %zu/16 consultas isoladas 0%% embolo + comparacao lado a lado OK!)\n",
+           n_arm, n_x86, sizeof(cases) / sizeof(cases[0]));
+    qi_kb_free(&kb);
+    return 0;
+}
+
 int main(void) {
     printf("=== QI-Base3-LLM C11 Bare-Metal Test Suite ===\n");
     if (test_quant_fidelity() != 0) return 1;
     if (test_gemv_exactness() != 0) return 1;
     if (test_transformer_end_to_end() != 0) return 1;
     if (test_math_coprocessor() != 0) return 1;
+    if (test_x86_vs_arm64_anti_mixup() != 0) return 1;
     printf("=== ALL QI-BASE3-LLM TESTS PASSED ===\n");
     return 0;
 }

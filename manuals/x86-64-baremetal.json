@@ -1,0 +1,247 @@
+{
+  "pack_id": "x86-64-baremetal",
+  "area": "Engenharia x86_64",
+  "subarea": "Manual AMD64 & x86_64 Bare-Metal",
+  "records": [
+    {
+      "id": "x86-20261231-001",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Registradores x86_64",
+      "pergunta": "quantos registradores de uso geral tem o x86_64",
+      "resposta": "O x86_64 (AMD64) possui 16 registradores de uso geral de 64 bits: RAX, RBX, RCX, RDX, RSI, RDI, RBP, RSP e R8 a R15 (metade dos 31 do ARM64), além do ponteiro de instrução RIP e das flags RFLAGS.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "x86-ref-v1"
+    },
+    {
+      "id": "x86-20261231-002",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "ABI System V x86_64",
+      "pergunta": "quais registradores são caller saved no x86_64",
+      "resposta": "Na ABI System V AMD64 (Linux/x86_64), os registradores caller-saved (voláteis) são RAX, RCX, RDX, RSI, RDI, R8, R9, R10 e R11 (além de XMM0–XMM15 / YMM0–YMM15). Uma função folha pode usar todos eles sem push/pop.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "x86-ref-v1"
+    },
+    {
+      "id": "x86-20261231-003",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "ABI System V x86_64",
+      "pergunta": "quais registradores são callee saved no x86_64",
+      "resposta": "Na ABI System V AMD64 (Linux/x86_64), os registradores callee-saved são RBX, RBP, R12, R13, R14 e R15 (e RSP). Se a função alterá-los, precisa salvá-los com PUSH no prólogo e restaurá-los com POP no epílogo.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "x86-ref-v1"
+    },
+    {
+      "id": "x86-20261231-004",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "ABI System V x86_64",
+      "pergunta": "como são passados os argumentos de função no x86_64",
+      "resposta": "Na ABI System V do x86_64 (Linux), os 6 primeiros argumentos inteiros ou ponteiros entram em RDI, RSI, RDX, RCX, R8 e R9; os 8 primeiros floats/doubles em XMM0 a XMM7; e o retorno volta em RAX (ou XMM0).",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "x86-ref-v1"
+    },
+    {
+      "id": "x86-20261231-005",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "ABI System V x86_64",
+      "pergunta": "qual o alinhamento obrigatório do rsp no x86_64",
+      "resposta": "Na ABI System V do x86_64, RSP precisa estar alinhado a 16 bytes imediatamente antes de uma instrução CALL (logo após CALL o endereço de retorno de 8 bytes deixa RSP % 16 == 8). Além disso, há uma Red Zone de 128 bytes abaixo de RSP para funções folha.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "x86-ref-v1"
+    },
+    {
+      "id": "x86-20261231-006",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Instruções ALU x86_64",
+      "pergunta": "como multiplicar por 3 ou 9 sem mul no x86_64",
+      "resposta": "No x86_64 usa-se a instrução LEA (Load Effective Address): LEA RAX, [RDI + RDI*2] calcula RDI * 3 em 1 ciclo sem usar IMUL, e LEA RAX, [RDI + RDI*8] calcula RDI * 9 em 1 ciclo sem tocar nas flags RFLAGS.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "x86-ref-v1"
+    },
+    {
+      "id": "x86-20261231-007",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Instruções ALU x86_64",
+      "pergunta": "o que faz a instrução lea no x86_64",
+      "resposta": "LEA (Load Effective Address) no x86_64 calcula um endereço de memória [base + index*scale + disp] (scale 1, 2, 4 ou 8) e grava o resultado direto no registrador sem acessar a memória e sem alterar RFLAGS — muito usada para aritmética rápida de 3 operandos e multiplicação por 3, 5 ou 9.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "x86-ref-v1"
+    },
+    {
+      "id": "x86-20261231-008",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Instruções Bitwise x86_64",
+      "pergunta": "o que faz a instrução andn no x86_64",
+      "resposta": "ANDN (da extensão BMI1 do x86_64) calcula dst = (~src1) AND src2 em uma única instrução — é o equivalente direto do BIC do ARM64 para limpar bits de máscaras e separar bitplanes sem precisar de NOT.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "x86-ref-v1"
+    },
+    {
+      "id": "x86-20261231-009",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Instruções Bitwise x86_64",
+      "pergunta": "qual a diferença entre shr e sar no x86_64",
+      "resposta": "No x86_64, SHR (Shift Logical Right) desloca à direita preenchendo com zero (unsigned), enquanto SAR (Shift Arithmetic Right) preserva o bit de sinal para inteiros signed (equivalente ao LSR e ASR do ARM64).",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "x86-ref-v1"
+    },
+    {
+      "id": "x86-20261231-010",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Instruções Bitwise x86_64",
+      "pergunta": "o que faz xor eax eax no x86_64",
+      "resposta": "XOR EAX, EAX zera todo o registrador RAX de 64 bits (pois escritas em registradores de 32 bits zeram os 32 bits superiores no x86_64). O hardware reconhece esse idioma como zero-latency register renaming, ocupando menos bytes que MOV RAX, 0.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "x86-ref-v1"
+    },
+    {
+      "id": "x86-20261231-011",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Instruções Bitwise x86_64",
+      "pergunta": "o que fazem lzcnt e tzcnt no x86_64",
+      "resposta": "LZCNT (ABM/LZCNT) conta zeros à esquerda (equivalente ao CLZ do ARM64) e TZCNT (BMI1) conta zeros à direita em 1 instrução, essenciais para varrer bitplanes esparsos de 64 bits sem testar bit por bit.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "x86-ref-v1"
+    },
+    {
+      "id": "x86-20261231-012",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Memória & Pilha x86_64",
+      "pergunta": "o que fazem push e pop no x86_64",
+      "resposta": "No x86_64, PUSH decrementa RSP em 8 bytes e grava um registrador na pilha; POP lê 8 bytes do topo da pilha e incrementa RSP. Evitar PUSH/POP em funções folha quentes elimina tráfego desnecessário de memória (equivalente a evitar STP/LDP no ARM64).",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "x86-ref-v1"
+    },
+    {
+      "id": "x86-20261231-013",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Controle de Fluxo x86_64",
+      "pergunta": "qual a diferença entre call e jmp no x86_64",
+      "resposta": "JMP no x86_64 apenas salta para o destino sem tocar na pilha. CALL empurra o endereço de retorno (próximo RIP) na pilha (decrementando RSP) e salta para a função, que depois retorna desempilhando esse endereço com RET.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "x86-ref-v1"
+    },
+    {
+      "id": "x86-20261231-014",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Controle de Fluxo x86_64",
+      "pergunta": "o que faz a instrução cmov no x86_64",
+      "resposta": "CMOV (Conditional Move, como CMOVE/CMOVG) copia um registrador para outro condicionalmente baseado em RFLAGS sem fazer salto (branch), eliminando branch misprediction (equivalente ao CSEL do ARM64).",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "x86-ref-v1"
+    },
+    {
+      "id": "x86-20261231-015",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "SIMD AVX2 & IA x86_64",
+      "pergunta": "o que faz a instrução vpshufb no x86_64 avx2",
+      "resposta": "VPSHUFB (AVX2) faz 32 buscas simultâneas em duas tabelas de 16 bytes dentro de um registrador YMM de 256 bits em 1 ciclo — é o equivalente x86_64 do TBL/vqtbl1q_u8 do ARM64 NEON para acelerar kernels Base-3 por tabela L1d sem MUL.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "x86-ref-v1"
+    },
+    {
+      "id": "x86-20261231-016",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "SIMD AVX2 & IA x86_64",
+      "pergunta": "qual a largura dos registradores sse avx2 e avx512 no x86_64",
+      "resposta": "No x86_64, registradores XMM (SSE) têm 128 bits, YMM (AVX/AVX2) têm 256 bits (16 registradores YMM0–YMM15) e ZMM (AVX-512) têm 512 bits (32 registradores ZMM0–ZMM31).",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "x86-ref-v1"
+    },
+    {
+      "id": "x86-20261231-017",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "SIMD AVX2 & IA x86_64",
+      "pergunta": "o que faz a instrução vfmadd231ps no x86_64",
+      "resposta": "VFMADD231PS (FMA3/AVX2) executa 8 operações simultâneas de multiply-add em float32 (ymm1 = ymm1 + ymm2 * ymm3) com arredondamento único em 1 ciclo de throughput (equivalente ao FMLA do ARM64).",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "x86-ref-v1"
+    },
+    {
+      "id": "x86-20261231-018",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Barreiras & Memória x86_64",
+      "pergunta": "qual a diferença entre lfence sfence e mfence no x86_64",
+      "resposta": "No x86_64 (modelo de memória TSO, mais forte que o ARM64): LFENCE serializa leituras (e execução especulativa), SFENCE garante ordem de escritas non-temporal e MFENCE serializa todas as leituras e escritas (equivalente aproximado do DMB do ARM64).",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "x86-ref-v1"
+    },
+    {
+      "id": "x86-20261231-019",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Concorrência & Energia x86_64",
+      "pergunta": "para que serve a instrução pause no x86_64",
+      "resposta": "PAUSE no x86_64 sinaliza ao processador um laço spin-wait, evitando memory-order violation flush ao sair do lock e economizando energia em núcleos Hyper-Threading (equivalente ao YIELD do ARM64).",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "x86-ref-v1"
+    },
+    {
+      "id": "x86-20261231-020",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Concorrência x86_64",
+      "pergunta": "o que faz o prefixo lock cmpxchg no x86_64",
+      "resposta": "O prefixo LOCK antes de CMPXCHG (ou XADD) garante atomicidade em nível de cache/barramento entre todos os núcleos no x86_64, implementando Compare-And-Swap (CAS) atômico sem precisar do par LL/SC (LDXR/STXR) do ARM64.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "x86-ref-v1"
+    },
+    {
+      "id": "x86-20261231-021",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Cache & Prefetch x86_64",
+      "pergunta": "o que faz a instrução prefetcht0 no x86_64",
+      "resposta": "PREFETCHT0 traz antecipadamente uma linha de cache de 64 bytes para todos os níveis de cache (incluindo L1d) no x86_64, escondendo latência de RAM em varreduras lineares (equivalente ao PRFM PLDL1KEEP do ARM64).",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "x86-ref-v1"
+    },
+    {
+      "id": "x86-20261231-022",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Sistema & Timers x86_64",
+      "pergunta": "o que faz a instrução rdtsc no x86_64",
+      "resposta": "RDTSC (Read Time-Stamp Counter) lê o contador de ciclos de 64 bits do x86_64 retornando a parte baixa em EAX e a alta em EDX. Para benchmarks precisos usa-se RDTSCP ou LFENCE + RDTSC para evitar reordenação fora de ordem.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "x86-ref-v1"
+    },
+    {
+      "id": "x86-20261231-023",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Sistema & Privilégio x86_64",
+      "pergunta": "o que são ring 0 e ring 3 no x86_64",
+      "resposta": "No x86_64, Ring 0 é o nível mais privilegiado onde roda o kernel do sistema operacional (equivalente ao EL1 do ARM64), enquanto Ring 3 é o modo usuário onde rodam os aplicativos comuns (equivalente ao EL0 do ARM64).",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "x86-ref-v1"
+    },
+    {
+      "id": "x86-20261231-024",
+      "estado": "certified",
+      "area": "Engenharia x86_64",
+      "subarea": "Modelo de Memória x86_64",
+      "pergunta": "o que é o modelo de memória tso do x86_64",
+      "resposta": "TSO (Total Store Order) é o modelo de memória forte do x86_64: leituras não passam na frente de leituras nem escritas na frente de escritas; apenas uma leitura pode passar na frente de uma escrita pendente no store buffer — bem mais restrito que o modelo fraco do ARM64.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "x86-ref-v1"
+    }
+  ]
+}

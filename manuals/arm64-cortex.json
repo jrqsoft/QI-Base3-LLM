@@ -1,0 +1,367 @@
+{
+  "pack_id": "arm64-cortex",
+  "area": "Engenharia ARM64",
+  "subarea": "Manual AArch64 & Cortex Bare-Metal",
+  "records": [
+    {
+      "id": "arm64-20261231-001",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "Registradores AArch64",
+      "pergunta": "quantos registradores de uso geral tem o arm64",
+      "resposta": "O ARM64 (AArch64) possui 31 registradores de uso geral de 64 bits (X0 a X30), que também podem ser acessados em 32 bits como W0 a W30, além do registrador zero (XZR/WZR), ponteiro de pilha (SP) e contador de programa (PC).",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-002",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "Registradores AArch64",
+      "pergunta": "o que é o registrador xzr no arm64",
+      "resposta": "XZR (e WZR em 32 bits) é o registrador zero físico do ARM64: ler XZR sempre retorna 0 em zero ciclos extras e escrever nele descarta o resultado, economizando instruções para zerar registradores ou ignorar saídas.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-003",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "Registradores AArch64",
+      "pergunta": "para que serve o registrador x30 no arm64",
+      "resposta": "X30 é o Link Register (LR) no ARM64: a instrução BL salva nele o endereço de retorno antes de saltar para uma função, e RET salta de volta para o endereço armazenado em X30.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-004",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "Registradores AArch64",
+      "pergunta": "para que serve o registrador x29 no arm64",
+      "resposta": "X29 é o Frame Pointer (FP) na convenção AAPCS64 do ARM64, usado para encadear quadros de pilha em depuração e backtrace. Em funções folha compiladas com -fomit-frame-pointer, não é preciso salvar X29 na pilha.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-005",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "ABI AAPCS64",
+      "pergunta": "quais registradores são caller saved no arm64",
+      "resposta": "Na ABI AAPCS64 do ARM64, os registradores X0 a X15 (e V0 a V7 no NEON) são caller-saved (temporários): uma função folha pode usar todos eles livremente sem fazer nenhum push ou pop (STP/LDP) na pilha.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-006",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "ABI AAPCS64",
+      "pergunta": "quais registradores são callee saved no arm64",
+      "resposta": "Na ABI AAPCS64 do ARM64, X19 a X28 (além de X29/FP e X30/LR, e os 64 bits inferiores de V8 a V15) são callee-saved: se uma função modificá-los, precisa salvá-los na pilha com STP no prólogo e restaurá-los com LDP no epílogo.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-007",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "ABI AAPCS64",
+      "pergunta": "como são passados os argumentos de função no arm64",
+      "resposta": "No ARM64 (AAPCS64), os 8 primeiros argumentos inteiros ou ponteiros entram direto nos registradores X0 a X7, os 8 primeiros floats/doubles em V0 a V7, e o valor de retorno volta em X0 (ou V0 para float).",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-008",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "ABI AAPCS64",
+      "pergunta": "qual o alinhamento obrigatório do sp no arm64",
+      "resposta": "No ARM64, o Stack Pointer (SP) precisa estar obrigatoriamente alinhado a 16 bytes sempre que for usado para acessar a memória; violar esse alinhamento dispara uma exceção de hardware (SP Alignment Fault).",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-009",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "Instruções ALU",
+      "pergunta": "o que faz a instrução add com barrel shifter no arm64",
+      "resposta": "No ARM64, ADD aceita um deslocamento grátis no segundo operando (barrel shifter), como ADD X0, X1, X1, LSL #1 (multiplica por 3) ou LSL #3 (multiplica por 9), executando shift + soma em 1 único ciclo sem usar MUL.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-010",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "Instruções ALU",
+      "pergunta": "como multiplicar por 3 ou 9 sem mul no arm64",
+      "resposta": "Para multiplicar X0 por 3 sem MUL use ADD X0, X0, X0, LSL #1. Para multiplicar por 9 sem MUL use ADD X0, X0, X0, LSL #3. Ambos rodam em 1 único ciclo de clock no barrel shifter do ARM64.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-011",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "Instruções Bitwise",
+      "pergunta": "o que faz a instrução bic no arm64",
+      "resposta": "BIC (Bit Clear) no ARM64 calcula Rd = Rn AND (NOT Rm) em uma única instrução. É muito usada para limpar máscaras de bits ou separar bitplanes como is_1 = p_m0 & ~p_m1 sem precisar de instrução NOT separada.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-012",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "Instruções Bitwise",
+      "pergunta": "o que faz a instrução eor no arm64",
+      "resposta": "EOR executa o OU-exclusivo (XOR) bit a bit entre dois registradores no ARM64 (Rd = Rn ^ Rm), podendo ainda aplicar deslocamento no segundo operando em 1 ciclo. É a base de hashes bare-metal como o qi_prompt_opcode64.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-013",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "Instruções Bitwise",
+      "pergunta": "o que faz a instrução ubfx no arm64",
+      "resposta": "UBFX (Unsigned Bitfield Extract) extrai uma fatia contígua de bits de um registrador, desloca para a posição zero e preenche os bits superiores com zero em 1 ciclo — substitui um shift seguido de máscara AND.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-014",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "Instruções Bitwise",
+      "pergunta": "o que faz a instrução sxtw no arm64",
+      "resposta": "SXTW (Signed Extend Word) estende um inteiro de 32 bits com sinal (Wn) para 64 bits (Xn) preservando o bit de sinal. Pode ser combinada direto dentro de ADD, como ADD X8, X8, W16, SXTW #1.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-015",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "Instruções Bitwise",
+      "pergunta": "qual a diferença entre lsr e asr no arm64",
+      "resposta": "LSR (Logical Shift Right) desloca bits à direita preenchendo com zeros à esquerda (para números unsigned). ASR (Arithmetic Shift Right) replica o bit de sinal à esquerda, preservando o sinal em divisões rápidas por potências de 2.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-016",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "Instruções Bitwise",
+      "pergunta": "o que faz a instrução clz no arm64",
+      "resposta": "CLZ (Count Leading Zeros) conta quantos bits zero existem a partir do bit mais significativo até o primeiro bit 1 em 1 ciclo, muito útil para calcular log2 inteiro, normalização de ponto flutuante e busca em bitmaps.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-017",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "Memória & Pilha",
+      "pergunta": "qual a diferença entre ldp e stp no arm64",
+      "resposta": "LDP (Load Pair) carrega dois registradores consecutivos da memória em uma só instrução, enquanto STP (Store Pair) grava dois registradores consecutivos na memória. Em funções quentes bare-metal, evitar STP/LDP no SP garante zero spill de pilha.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-018",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "Memória & Pilha",
+      "pergunta": "o que faz a instrução ldrsh no arm64",
+      "resposta": "LDRSH (Load Register Signed Halfword) lê 16 bits (int16_t) da memória e faz extensão de sinal automática para 32 ou 64 bits no registrador, muito usada em tabelas L1d de ativações quantizadas em int16.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-019",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "Cache & Prefetch",
+      "pergunta": "o que faz a instrução prfm no arm64",
+      "resposta": "PRFM (Prefetch Memory) avisa o controlador de cache antecipadamente para trazer uma linha de 64 bytes da RAM para a cache L1 (PLDL1KEEP) ou L2 (PLDL2KEEP) sem travar o pipeline, escondendo latência de memória em varreduras sequenciais.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-020",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "Cache & Prefetch",
+      "pergunta": "qual o tamanho da linha de cache no arm64 cortex",
+      "resposta": "Nos processadores ARM64 Cortex modernos (como os usados em celulares Poco/Snapdragon e Dimensity), a linha de cache L1 e L2 tem 64 bytes. Alinhar structs quentes em 64 bytes evita false sharing entre núcleos e reduz cache misses.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-021",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "Controle de Fluxo",
+      "pergunta": "o que fazem cbz e cbnz no arm64",
+      "resposta": "CBZ (Compare and Branch on Zero) e CBNZ (Compare and Branch on Non-Zero) testam se um registrador é zero e saltam em uma única instrução sem alterar as flags NZCV do processador.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-022",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "Controle de Fluxo",
+      "pergunta": "o que fazem tbz e tbnz no arm64",
+      "resposta": "TBZ (Test Bit and Branch if Zero) e TBNZ testam qualquer bit específico (0 a 63) de um registrador e saltam em 1 instrução sem precisar de máscara AND nem CMP, ideais para checar flags de sinal ou bitplanes.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-023",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "Controle de Fluxo",
+      "pergunta": "o que faz a instrução csel no arm64",
+      "resposta": "CSEL (Conditional Select) escolhe entre dois registradores conforme as flags NZCV sem fazer desvio (branch), eliminando penalidades de branch misprediction em laços quentes.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-024",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "Controle de Fluxo",
+      "pergunta": "qual a diferença entre b e bl no arm64",
+      "resposta": "B é um salto incondicional simples (não altera X30). BL (Branch with Link) salva o endereço da próxima instrução em X30 antes de saltar, sendo usada para chamadas de função que depois retornam com RET.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-025",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "SIMD NEON & IA",
+      "pergunta": "quantos registradores neon tem o arm64",
+      "resposta": "O ARM64 oferece 32 registradores vetoriais NEON de 128 bits (V0 a V31), capazes de operar simultaneamente 16 bytes (int8), 8 shorts (int16/fp16), 4 floats/ints (32 bits) ou 2 doubles (64 bits) por instrução.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-026",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "SIMD NEON & IA",
+      "pergunta": "o que faz a instrução sdot no arm64",
+      "resposta": "SDOT (Signed Dot Product, extensão ARMv8.2-A +dotprod) multiplica e acumula 4 pares de inteiros int8 em cada pista de 32 bits — fazendo 16 multiplicações e somas em uma única instrução NEON, por isso modelos Q4_K_M voam em celulares ARM64.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-027",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "SIMD NEON & IA",
+      "pergunta": "o que faz a instrução tbl ou vqtbl1q_u8 no arm64 neon",
+      "resposta": "TBL (intrínseco C vqtbl1q_u8) faz 16 buscas simultâneas numa tabela de 16 bytes mantida dentro de um registrador NEON de 128 bits em 1 a 2 ciclos, permitindo motores Base-3/ternários sem nenhuma instrução MUL.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-028",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "SIMD NEON & IA",
+      "pergunta": "o que faz a instrução fmla no arm64",
+      "resposta": "FMLA (Floating-Point Fused Multiply-Add) calcula Vd = Vd + Vn * Vm em uma única operação vetorial com arredondamento único (maior precisão e metade da latência de FMUL seguido de FADD).",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-029",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "Barreiras & Memória",
+      "pergunta": "qual a diferença entre dmb dsb e isb no arm64",
+      "resposta": "DMB garante a ordem de visibilidade dos acessos de memória entre núcleos; DSB espera todos os acessos de memória anteriores terminarem fisicamente; ISB limpa o pipeline de instruções após alterar registradores de sistema ou gerar código em memória.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-030",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "Barreiras & Memória",
+      "pergunta": "o que fazem ldar e stlr no arm64",
+      "resposta": "LDAR (Load-Acquire) e STLR (Store-Release) implementam semântica atômica acquire/release direto no hardware ARM64, sincronizando threads e filas lock-free sem o custo pesado de uma barreira DMB completa.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-031",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "Barreiras & Memória",
+      "pergunta": "o que fazem ldxr e stxr no arm64",
+      "resposta": "LDXR (Load Exclusive) e STXR (Store Exclusive) formam o par LL/SC do ARM64 para operações atômicas: LDXR marca a linha de cache e STXR só grava se nenhum outro núcleo alterou aquele endereço no meio do caminho.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-032",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "Concorrência & Energia",
+      "pergunta": "para que serve a instrução yield no arm64",
+      "resposta": "YIELD informa ao núcleo ARM64 que a thread está em um spin-wait aguardando outro núcleo, reduzindo desperdício de energia e evitando contenção no pipeline (equivalente ao PAUSE do x86).",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-033",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "Registradores de Sistema",
+      "pergunta": "o que é o registrador sctlr_el1 no arm64",
+      "resposta": "SCTLR_EL1 (System Control Register, Exception Level 1) controla funções vitais do núcleo no kernel Linux/Android, como habilitar a MMU (bit M), caches de dados e instruções (bits C e I) e checagem de alinhamento.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-034",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "Registradores de Sistema",
+      "pergunta": "o que são os níveis de exceção el0 el1 el2 el3 no arm64",
+      "resposta": "O ARM64 tem 4 níveis de privilégio: EL0 roda aplicativos comuns (como o QI Assistant), EL1 roda o kernel Linux/Android, EL2 roda o hypervisor de virtualização e EL3 roda o firmware seguro (TrustZone/Secure Monitor).",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-035",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "Cortex & big.LITTLE",
+      "pergunta": "por que reservar cpu 0 e cpu 1 no arm64 android",
+      "resposta": "Em chips ARM64 big.LITTLE de celulares Android, os núcleos menores (CPU 0 e CPU 1) cuidam das interrupções de hardware (IRQs), timer, disco UFS e interface gráfica. Fixar workers de IA de cima para baixo (top-down, nos núcleos Prime/Performance) evita tempestades de troca de contexto.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    },
+    {
+      "id": "arm64-20261231-036",
+      "estado": "certified",
+      "area": "Engenharia ARM64",
+      "subarea": "Sistema & Timers",
+      "pergunta": "como medir tempo de alta precisão no arm64",
+      "resposta": "No ARM64 o contador físico de alta resolução fica nos registradores CNTVCT_EL0 (contagem atual) e CNTFRQ_EL0 (frequência em Hz), acessados via clock_gettime(CLOCK_MONOTONIC) em espaço de usuário (vDSO) com latência de nanosegundos.",
+      "auditor_declarado": "@jrqsoft",
+      "commit_sha": "arm64-ref-v1"
+    }
+  ]
+}

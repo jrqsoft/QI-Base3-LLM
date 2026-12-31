@@ -12,6 +12,7 @@
 #endif
 
 #include "../src/qi_base3.h"
+#include "../src/qi_kb.h"
 #include "../src/qi_math_eval.h"
 
 #include <stdio.h>
@@ -92,9 +93,48 @@ int main(int argc, char **argv) {
                 "  %s create <out.tdb3> <tiny|125m|500m|1.5b>\n"
                 "  %s bench  <model.tdb3> [n_tokens] [n_threads]\n"
                 "  %s info   <model.tdb3>\n"
-                "  %s math   \"<expressao>\"\n",
-                argv[0], argv[0], argv[0], argv[0]);
+                "  %s math   \"<expressao>\"\n"
+                "  %s ask    \"<pergunta>\" <manual1.json> [manual2.json ...]\n",
+                argv[0], argv[0], argv[0], argv[0], argv[0]);
         return 1;
+    }
+
+    if (strcmp(argv[1], "ask") == 0) {
+        const char *q = argv[2];
+        char math_ans[256];
+        uint64_t tm0 = now_ns();
+        if (qi_math_try_eval(q, math_ans, sizeof(math_ans))) {
+            uint64_t us = (now_ns() - tm0) / 1000u;
+            printf("🧮 Coprocessador C11 (%llu us): %s\n", (unsigned long long)us, math_ans);
+            return 0;
+        }
+        qi_kb_t kb;
+        qi_kb_init(&kb);
+        for (int i = 3; i < argc; ++i) {
+            qi_kb_load_json(&kb, argv[i]);
+        }
+        if (argc == 3) {
+            qi_kb_load_json(&kb, "manuals/arm64-cortex.json");
+            qi_kb_load_json(&kb, "manuals/x86-64-baremetal.json");
+        }
+        qi_kb_hit_t hits[2];
+        uint64_t t0 = now_ns();
+        size_t nh = qi_kb_query(&kb, q, hits, 2u);
+        uint64_t us = (now_ns() - t0) / 1000u;
+        if (nh == 0) {
+            printf("🧪 MISS (%llu us, %zu lições): não encontrado nos manuais.\n",
+                   (unsigned long long)us, kb.count);
+        } else {
+            for (size_t i = 0; i < nh; ++i) {
+                printf("⚡ [%s · %s] (%llu us): %s\n",
+                       hits[i].entry->area ? hits[i].entry->area : "Manual",
+                       hits[i].entry->subarea ? hits[i].entry->subarea : "",
+                       (unsigned long long)us,
+                       hits[i].entry->resposta);
+            }
+        }
+        qi_kb_free(&kb);
+        return (nh > 0) ? 0 : 2;
     }
 
     if (strcmp(argv[1], "math") == 0) {
