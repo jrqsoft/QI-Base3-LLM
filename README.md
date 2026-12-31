@@ -1,94 +1,16 @@
 # QI-Base3-LLM
 
-**Motor de Inferência LLM em C11 Bare-Metal com Pesos Base-3 (`{0, ±1, ±3, ±9}`), Tabela L1d + `Shift+ADD` (Zero `MUL`, Zero Float no laço quente) e Formato `.tdb3` Flash-as-RAM.**
+> 🇺🇸 **English** | 🇧🇷 **[Português (Brasil)](README.pt-BR.md)**
 
-Criado por **JRQ Soft** como laboratório de baixo nível irmão do [QI (Queiroz Intelligence)](https://github.com/jrqsoft/QI) e do [QI-Assistant-App](https://github.com/jrqsoft/QI-Assistant-App).
+![QI Base-3 — Everything is three](img/qi-base3-everything-is-three.webp)
 
----
+**Bare-Metal C11 LLM Inference Engine with Base-3 Weights (`{0, ±1, ±3, ±9}`), L1d Activation LUT + `Shift+ADD` (Zero `MUL`, Zero Float in the hot loop), Deterministic C11 Math Coprocessor, and `.tdb3` Flash-as-RAM format.**
 
-## Por que Base-3 em Bitplanes (`.tdb3`)?
-
-Modelos ternários empacotados em base-3 pura (como `TQ1_0`, 5 trits/byte + rotação Hadamard em float) desperdiçam muitos ciclos em CPUs ARM64/x86 desempacotando base-3 e rodando transformadas em ponto flutuante.
-
-O **QI-Base3-LLM** resolve isso com três escolhas de engenharia bare-metal:
-
-1. **Pesos Base-3 com Expoente (`{0, ±1, ±3, ±9}`) em 3 Bitplanes de 64 bits (`qi_b3_block_t`):**
-   - Cada bloco de **64 pesos** ocupa exatamente **28 bytes** (`p_sign`, `p_m0`, `p_m1` = 3× `uint64_t` + 1 `float scale`) → **3,5 bits/peso** (**~4,6× menor que FP16**).
-   - Quantização com refinamento **Lloyd-Max** em 3 passos (mínimos quadrados): atinge **cosine similarity `0.96023`** em pesos Gaussianos (contra `0.89389` do ternário puro `{-1, 0, +1}`), dispensando rotação Hadamard!
-2. **Tabela L1d de Ativações (`lut4`) + Acumuladores Fatorados (`s1, s3, s9`) + `Shift+ADD`:**
-   - Uma vez por token (compartilhada entre Q/K/V e entre Gate/Up!), o vetor de ativação gera uma tabela `int16_t` de 16 entradas por grupo de 4 pesos que cabe inteira na **cache L1d**.
-   - O kernel folha [`qi_b3_dot_block_leaf`](src/qi_base3.c) resolve **64 pesos** com **ZERO instruções `MUL`**, **ZERO ponto flutuante** e **ZERO spill na pilha** — aplicando as potências de 3 uma única vez no fim do bloco via *barrel shifter*:
-     ```c
-     return r1 + ((r3 << 1) + r3) + ((r9 << 3) + r9);
-     ```
-3. **Motor Transformer C11 Completo + Flash-as-RAM (`.tdb3`) + Pool de Threads Top-Down:**
-   - `RMSNorm`, `RoPE`, `GQA` (Grouped-Query Attention), `SwiGLU`, `KV-Cache`, mapeamento `mmap` alinhado a 4 KB e fixação de threads **Top-Down OS-Safe** (nunca ocupa CPU 0/1).
-
----
-
-## Auditoria Real no Silício ARM64 (Android NDK Clang `-O3`)
-
-Saída real de `make audit-arm64` em `qi_b3_dot_block_leaf`:
-
-```asm
-; Final do bloco de 64 pesos — Base-3 Shift+ADD puro (0 MUL, 0 FLOAT, 0 stack spills!)
-add x8, x8, w16, sxtw #1   ; s3 * 3 = s3 + (s3 << 1)
-add x9, x9, w14, sxtw #3   ; s9 * 9 = s9 + (s9 << 3)
-add x8, x8, w17, sxtw      ; + s1
-add x0, x8, x9             ; total do bloco
-ret
-```
-
-- **MUL / FLOAT no kernel folha:** `0`
-- **Stack spills (`[sp`) / chamadas (`bl`):** `0`
-
----
-
-## Resultados Medidos (`make test` & `make bench`)
-
-| Teste / Benchmark | Resultado Real |
-| --- | --- |
-| Fidelidade de quantização (65k pesos Gaussianos) | Ternário `{-1,0,+1}`: `0.89389` vs **QI Base-3 `{0,±1,±3,±9}`: `0.96023`** |
-| Exatidão GEMV `512×1024` vs FP32 dequantizado | Cosine `1.000000` · Diferença 1T vs 4T: `0.0000000` |
-| Latência GEMV `512×1024` (4T) | FP32: `0.837 ms` vs **QI-Base3: `0.481 ms` (1,74× mais rápido)** |
-| Transformer `.tdb3` `6L / 512d` (`9.16 MiB`, 4T) | **`50.3 tok/s`** (determinismo `1T == 4T` validado) |
-| Transformer `.tdb3` `125M` (`12L / 768d`, `47.80 MiB`, 4T) | **`11.01 tok/s`** (`90.85 ms/tok`) |
-
----
-
-## Como Compilar e Rodar
-
-```bash
-# Compilar motor CLI e suíte de testes (zero dependências externas)
-make
-
-# Rodar todos os testes unitários e validação de fidelidade
-make test
-
-# Gerar e medir um modelo 125M em formato .tdb3
-make bench
-
-# Criar presets maiores (tiny | 125m | 500m | 1.5b) e medir velocidade real
-./build/qi-base3 create /tmp/qi_500m.tdb3 500m
-./build/qi-base3 bench  /tmp/qi_500m.tdb3 16 4
-
-# Cross-compilar pro Android ARM64 e auditar o assembly bare-metal
-make audit-arm64
-```
-
----
-
-## Próximos Passos (Roadmap)
-
-- [ ] Kernel SIMD vetorizado **ARM64 NEON (`vqtbl1q_u8`)** e **x86 AVX2 (`vpshufb`)** para multiplicar o throughput em 4×–8× no mesmo formato `.tdb3`
-- [ ] Conversor streaming **`gguf2tdb3`** para importar pesos treinados reais (ex.: modelos de código e BitNet b1.58) + tokenizador BPE nativo em C11
-- [ ] Integração como backend nativo opcional no **QI Assistant App (Android)** ao lado do Cofre Flash `.tdbl`
+Created by **JRQ Soft** as the low-level sister lab of [QI (Queiroz Intelligence)](https://github.com/jrqsoft/QI) and [QI-Assistant-App](https://github.com/jrqsoft/QI-Assistant-App).
 
 ---
 
 ## The World Runs on Base-3
-
-![QI Base-3 — Everything is three](img/qi-base3-everything-is-three.webp)
 
 Binary (`0` and `1`) is great for flipping a switch — but look closely with an engineer's eye and **the real world runs in threes**:
 
@@ -101,15 +23,97 @@ Binary (`0` and `1`) is great for flipping a switch — but look closely with an
 
 While the industry stacks floating-point math and GPU clusters to approximate continuity, **QI-Base3-LLM** goes back to what physics figured out long ago: **three states, aligned bitplanes, and pure `Shift+ADD` straight on silicon.**
 
-## O Mundo Gira em Base-3
+---
 
-O binário (`0` e `1`) é ótimo para chavear tomada — mas, quando você olha com olho de engenheiro, **o mundo real é estruturado em trios**:
+## Why Base-3 Bitplanes (`.tdb3`)?
 
-- **Espaço e movimento:** `X, Y, Z` (e `Roll, Pitch, Yaw`)
-- **Cor e luz:** `R, G, B` (e os três cones da retina)
-- **Tempo e causalidade:** `Passado, Presente, Futuro`
-- **Energia:** `Fase A, Fase B, Fase C` (trifásico)
-- **Áudio e mixagem:** `Grave, Médio, Agudo`
-- **Lógica de sinal:** `Negativo, Zero, Positivo` — exatamente a raiz dos pesos `{0, ±1, ±3, ±9}` deste motor
+Naive packed ternary formats (such as `TQ1_0`, 5 trits/byte + floating-point Hadamard rotations) burn massive CPU cycles unpacking base-3 and running floating-point transforms on mobile ARM64/x86 CPUs.
 
-Enquanto a indústria empilha ponto flutuante e clusters de GPU para fingir que tudo é contínuo, o **QI-Base3-LLM** volta para o básico que a física já resolveu faz tempo: **três estados, bitplanes alinhados e `Shift+ADD` direto no silício.**
+**QI-Base3-LLM** solves this with four bare-metal engineering choices:
+
+1. **Base-3 Signed Powers (`{0, ±1, ±3, ±9}`) in 3 Aligned 64-Bit Bitplanes (`qi_b3_block_t`):**
+   - Each block of **64 weights** takes **28 bytes** (`p_sign`, `p_m0`, `p_m1` = 3× `uint64_t` + 1 `float scale`) → **3.5 bits/weight** (**~4.6× smaller than FP16**).
+   - 3-step **Lloyd-Max** least-squares quantization reaches **cosine similarity `0.96023`** on Gaussian weights (vs `0.89389` for pure ternary `{-1, 0, +1}`), eliminating the need for Hadamard rotations.
+2. **L1d Activation LUT (`lut4`) + Factored Accumulators (`s1, s3, s9`) + `Shift+ADD`:**
+   - Computed once per token (and reused across Q/K/V and Gate/Up!), each 4-weight activation group builds a 16-entry `int16_t` table that fits inside **L1d cache**.
+   - The leaf kernel [`qi_b3_dot_block_leaf`](src/qi_base3.c) evaluates **64 weights** with **ZERO `MUL` instructions**, **ZERO floating-point operations**, and **ZERO stack spills**, applying powers of 3 once at block end via the barrel shifter:
+     ```c
+     return r1 + ((r3 << 1) + r3) + ((r9 << 3) + r9);
+     ```
+3. **Deterministic C11 Engineering Math Coprocessor ([`qi_math_eval.c`](src/qi_math_eval.c)):**
+   - Pure math should never be guessed by a neural network. Expressions like `2 x pi`, `2^64`, `seno de 30 graus`, `(3 + 5) * 2^8`, or `0xFF + 1` execute directly on CPU hardware (`__int128` exact powers + `<math.h>`) in **~28–70 µs** with **0% hallucination**.
+4. **Full C11 Transformer + Flash-as-RAM (`.tdb3`) + Universal Manual Injector ([`tools/pdf2qi.py`](tools/pdf2qi.py)):**
+   - `RMSNorm`, `RoPE`, `GQA`, `SwiGLU`, `KV-Cache`, 4 KB-aligned `mmap`, **Top-Down OS-Safe thread pinning** (never touches CPU 0/1), and a streaming PDF/Markdown manual ingestor for turning massive technical manuals (e.g. ARM64 Cortex reference PDFs) into verifiable `.json` / `.tdbl` knowledge packs in minutes on CPU.
+
+---
+
+## Real ARM64 Silicon Disassembly Audit (Android NDK Clang `-O3`)
+
+Real output from `make audit-arm64` on `qi_b3_dot_block_leaf`:
+
+```asm
+; End of 64-weight block — pure Base-3 Shift+ADD (0 MUL, 0 FLOAT, 0 stack spills!)
+add x8, x8, w16, sxtw #1   ; s3 * 3 = s3 + (s3 << 1)
+add x9, x9, w14, sxtw #3   ; s9 * 9 = s9 + (s9 << 3)
+add x8, x8, w17, sxtw      ; + s1
+add x0, x8, x9             ; final block sum
+ret
+```
+
+- **MUL / FLOAT instructions in leaf kernel:** `0`
+- **Stack spills (`[sp`) / calls (`bl`):** `0`
+
+---
+
+## Measured Benchmarks (`make test` & `make bench`)
+
+| Test / Benchmark | Measured Result |
+| --- | --- |
+| Quantization fidelity (65k Gaussian weights) | Pure ternary `{-1,0,+1}`: `0.89389` vs **QI Base-3 `{0,±1,±3,±9}`: `0.96023`** |
+| GEMV `512×1024` accuracy vs FP32 reference | Cosine `1.000000` · 1T vs 4T max diff: `0.0000000` |
+| GEMV `512×1024` latency (4 threads) | FP32: `0.814 ms` vs **QI-Base3: `0.370 ms` (2.20× faster)** |
+| Transformer `.tdb3` `6L / 512d` (`9.16 MiB`, 4T) | **`62.0 tok/s`** (`1T == 4T` deterministic) |
+| Transformer `.tdb3` `125M` (`12L / 768d`, `47.80 MiB`, 4T) | **`11.01 tok/s`** (`90.85 ms/tok`) |
+| C11 Math Coprocessor (`2 elevado a 64`, `2 x pi`, `0xFF + 1`) | **`28–71 µs`** · 16/16 exact + 9/9 non-math guards |
+
+---
+
+## Build & Run
+
+```bash
+# Build CLI engine and test suite (zero external dependencies)
+make
+
+# Run all unit tests (Base-3 fidelity, GEMV, Transformer, Math Coprocessor)
+make test
+
+# Create and benchmark a 125M .tdb3 model
+make bench
+
+# Test the deterministic C11 Math Coprocessor directly
+./build/qi-base3 math "2 x pi"
+./build/qi-base3 math "2 elevado a 64"
+./build/qi-base3 math "0xFF + 1"
+
+# Create larger presets (tiny | 125m | 500m | 1.5b) and benchmark
+./build/qi-base3 create /tmp/qi_500m.tdb3 500m
+./build/qi-base3 bench  /tmp/qi_500m.tdb3 16 4
+
+# Ingest a technical PDF/Markdown manual into a QI Assistant JSON pack
+python3 tools/pdf2qi.py manual_arm64.pdf --area "ARM64" --out arm64_pack.json
+
+# Cross-compile for Android ARM64 and audit bare-metal disassembly
+make audit-arm64
+```
+
+---
+
+## Roadmap
+
+- [x] `.tdb3` Base-3 bitplane format (`3.5 bpw`) + L1d LUT `Shift+ADD` leaf kernel (`0 MUL`, `0 spills` ARM64)
+- [x] Complete C11 Transformer forward pass (`RMSNorm`, `RoPE`, `GQA`, `SwiGLU`, `KV-Cache`, top-down pinned pool)
+- [x] Deterministic C11 Engineering Math Coprocessor (`qi_math_eval`, `__int128` + `<math.h>`)
+- [x] Universal technical manual injector (`tools/pdf2qi.py` → QI JSON/`.tdbl`)
+- [ ] Vectorized SIMD kernels: **ARM64 NEON (`vqtbl1q_u8`)** and **x86 AVX2 (`vpshufb`)** for 4×–8× higher throughput
+- [ ] Streaming **`gguf2tdb3`** converter + native C11 BPE tokenizer for real pretrained weights
+- [ ] Direct integration as a native backend inside **QI Assistant App (Android)** alongside the `.tdbl` Flash Vault
