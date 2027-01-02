@@ -6,8 +6,8 @@ QI-Base3-LLM (.tdb3) is licensed under the PolyForm Noncommercial License 1.0.0:
 https://polyformproject.org/licenses/noncommercial/1.0.0
 
 Commercial use (including embedding, SaaS, commercial distribution, or commercial
-products/services) requires a separate commercial license from JRQ Soft
-(https://github.com/jrqsoft).
+products/services) requires a separate commercial license from JRQ Soft:
+jrqsoft@gmail.com (https://github.com/jrqsoft).
 
 Third-party pretrained model weights converted by the user (e.g. Qwen, LLaMA)
 remain subject to their respective upstream licenses.

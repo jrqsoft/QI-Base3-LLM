@@ -125,5 +125,5 @@ make audit-arm64
 **PolyForm Noncommercial License 1.0.0** (`SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0`) — see [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 - **Noncommercial use (free):** You may use, test, study, modify, and redistribute this software for noncommercial purposes (personal use, study, research, hobby projects, educational, governmental, or nonprofit institutions), preserving the notices in [LICENSE](LICENSE) and [NOTICE](NOTICE).
-- **Commercial licensing:** Any commercial use (commercial products, SaaS, commercial redistribution, or commercial devices) requires a **separate commercial license from JRQ Soft** — contact via [github.com/jrqsoft](https://github.com/jrqsoft).
+- **Commercial licensing:** Any commercial use (commercial products, SaaS, commercial redistribution, or commercial devices) requires a **separate commercial license from JRQ Soft** — contact: **jrqsoft@gmail.com** ([github.com/jrqsoft](https://github.com/jrqsoft)).
 - **Third-party weights:** Pretrained weights converted by the user (e.g., Qwen, LLaMA) remain subject to their respective upstream licenses.

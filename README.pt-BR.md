@@ -127,5 +127,5 @@ make audit-arm64
 **PolyForm Noncommercial License 1.0.0** (`SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0`) — veja [LICENSE](LICENSE) e [NOTICE](NOTICE).
 
 - **Uso não comercial gratuito:** você pode usar, testar, estudar, modificar e redistribuir para fins não comerciais (uso pessoal, estudo, pesquisa, hobby, instituições educacionais, governamentais ou sem fins lucrativos), preservando os avisos de [LICENSE](LICENSE) e [NOTICE](NOTICE).
-- **Uso comercial:** qualquer uso comercial (produtos/serviços pagos, SaaS, redistribuição comercial ou dispositivos comerciais) requer uma **licença comercial separada da JRQ Soft** — entre em contato via [github.com/jrqsoft](https://github.com/jrqsoft).
+- **Uso comercial:** qualquer uso comercial (produtos/serviços pagos, SaaS, redistribuição comercial ou dispositivos comerciais) requer uma **licença comercial separada da JRQ Soft** — contato: **jrqsoft@gmail.com** ([github.com/jrqsoft](https://github.com/jrqsoft)).
 - **Pesos de terceiros:** modelos pré-treinados convertidos pelo usuário (ex.: Qwen, LLaMA) permanecem sujeitos às suas respectivas licenças originais.
