@@ -1,0 +1,13 @@
+Required Notice: Copyright (c) 2026-2027 JRQ Soft (Queiroz Intelligence) (https://github.com/jrqsoft)
+
+SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
+QI-Base3-LLM (.tdb3) is licensed under the PolyForm Noncommercial License 1.0.0:
+https://polyformproject.org/licenses/noncommercial/1.0.0
+
+Commercial use (including embedding, SaaS, commercial distribution, or commercial
+products/services) requires a separate commercial license from JRQ Soft
+(https://github.com/jrqsoft).
+
+Third-party pretrained model weights converted by the user (e.g. Qwen, LLaMA)
+remain subject to their respective upstream licenses.

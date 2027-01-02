@@ -119,3 +119,13 @@ make audit-arm64
 - [ ] Kernels SIMD vetorizados **ARM64 NEON (`vqtbl1q_u8`)** e **x86 AVX2 (`vpshufb`)** para 4×–8× mais throughput
 - [ ] Conversor streaming **`gguf2tdb3`** + tokenizador BPE nativo em C11 para pesos reais treinados
 - [ ] Integração como backend nativo opcional no **QI Assistant App (Android)** ao lado do Cofre Flash `.tdbl`
+
+---
+
+## Licença
+
+**PolyForm Noncommercial License 1.0.0** (`SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0`) — veja [LICENSE](LICENSE) e [NOTICE](NOTICE).
+
+- **Uso não comercial gratuito:** você pode usar, testar, estudar, modificar e redistribuir para fins não comerciais (uso pessoal, estudo, pesquisa, hobby, instituições educacionais, governamentais ou sem fins lucrativos), preservando os avisos de [LICENSE](LICENSE) e [NOTICE](NOTICE).
+- **Uso comercial:** qualquer uso comercial (produtos/serviços pagos, SaaS, redistribuição comercial ou dispositivos comerciais) requer uma **licença comercial separada da JRQ Soft** — entre em contato via [github.com/jrqsoft](https://github.com/jrqsoft).
+- **Pesos de terceiros:** modelos pré-treinados convertidos pelo usuário (ex.: Qwen, LLaMA) permanecem sujeitos às suas respectivas licenças originais.

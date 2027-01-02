@@ -117,3 +117,13 @@ make audit-arm64
 - [ ] Vectorized SIMD kernels: **ARM64 NEON (`vqtbl1q_u8`)** and **x86 AVX2 (`vpshufb`)** for 4×–8× higher throughput
 - [ ] Streaming **`gguf2tdb3`** converter + native C11 BPE tokenizer for real pretrained weights
 - [ ] Direct integration as a native backend inside **QI Assistant App (Android)** alongside the `.tdbl` Flash Vault
+
+---
+
+## License
+
+**PolyForm Noncommercial License 1.0.0** (`SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0`) — see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+- **Noncommercial use (free):** You may use, test, study, modify, and redistribute this software for noncommercial purposes (personal use, study, research, hobby projects, educational, governmental, or nonprofit institutions), preserving the notices in [LICENSE](LICENSE) and [NOTICE](NOTICE).
+- **Commercial licensing:** Any commercial use (commercial products, SaaS, commercial redistribution, or commercial devices) requires a **separate commercial license from JRQ Soft** — contact via [github.com/jrqsoft](https://github.com/jrqsoft).
+- **Third-party weights:** Pretrained weights converted by the user (e.g., Qwen, LLaMA) remain subject to their respective upstream licenses.
